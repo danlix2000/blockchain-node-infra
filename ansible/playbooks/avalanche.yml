@@ -1,0 +1,61 @@
+---
+# -----------------------------------------------------------------------------
+# Avalanche Node Deployment Playbook
+# -----------------------------------------------------------------------------
+# Deploys and configures Avalanche nodes via Docker Compose.
+#
+# Node types (set via inventory):
+#   - full    -> AvalancheGo with pruning enabled, state-sync
+#   - archive -> AvalancheGo with pruning disabled, indexing enabled
+#
+# Usage:
+#   ansible-playbook -i inventory/avalanche_mainnet_aws_terraform_state.yml playbooks/avalanche.yml
+#
+# Tags:
+#   - common: System setup, Docker installation
+#   - avalanche: Avalanche node deployment
+#   - haproxy: HAProxy reverse proxy (TLS + API key auth)
+# -----------------------------------------------------------------------------
+
+- name: Configure Avalanche nodes
+  hosts: avalanche
+  become: true
+  gather_facts: true
+
+  pre_tasks:
+    - name: Display deployment info
+      ansible.builtin.debug:
+        msg: |
+          Deploying Avalanche {{ node_type | default('archive') }} node
+          - Host: {{ inventory_hostname }}
+          - Client: avalanchego ({{ avalanchego_version }})
+          - Network: {{ avalanche_network | default('mainnet') }}
+          - DB Type: {{ avalanche_db_type | default('pebbledb') }}
+          - Data device: {{ data_device | default('Not set') }}
+          - Data mount: {{ data_mount_point | default('/data') }}
+
+  roles:
+    - role: common
+      tags: [common]
+
+    - role: avalanche
+      tags: [avalanche]
+
+    - role: haproxy
+      tags: [haproxy]
+      when: haproxy_enabled | default(false) | bool
+
+  post_tasks:
+    - name: Display completion message
+      ansible.builtin.debug:
+        msg: |
+          Avalanche {{ node_type | default('archive') }} node deployment complete!
+
+          Check status:
+            systemctl status avalanche
+            docker compose -f {{ docker_compose_dir }}/docker-compose.yml ps
+            docker compose -f {{ docker_compose_dir }}/docker-compose.yml logs -f
+
+          RPC endpoint (localhost only):
+            AvalancheGo HTTP: http://127.0.0.1:{{ ports.http_api }}
+            Health check: curl http://127.0.0.1:{{ ports.http_api }}/ext/health

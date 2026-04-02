@@ -1,0 +1,91 @@
+# -----------------------------------------------------------------------------
+# Arbitrum Nodes - Production (Mainnet) - Latitude.sh Bare Metal
+# -----------------------------------------------------------------------------
+# Mainnet requires BOTH the classic node and the nitro archive node.
+# Classic node handles pre-Nitro history (~700 GB, FROZEN image).
+# Nitro archive handles post-Nitro history (~37 TB, redirects to classic).
+# Terraform auto-wires the classic redirect URL using each server's primary IPv4.
+#
+# Workflow:
+#   1. Order servers on Latitude.sh dashboard (select plan, site, OS)
+#   2. Rename hostname in Latitude console to match naming convention
+#   3. Copy each server's ID (sv_xxx) into latitude_id below
+#   4. Run RAID setup first: ansible-playbook playbooks/raid.yml
+#   5. terraform plan -var-file=nodes.tfvars  (verify import plan)
+#   6. terraform apply -var-file=nodes.tfvars (import servers + create inventory)
+#   7. ansible-playbook -i inventory/arbitrum_mainnet_latitude_terraform_state.yml playbooks/arbitrum.yml
+#
+# Deploy specific node:
+#   terraform apply -var-file=nodes.tfvars -target='module.compute["classic"]'
+#   terraform apply -var-file=nodes.tfvars -target='module.compute["archive"]'
+#
+# Node naming: {site}-{chain}-{network}-{node_key}
+# Example: chi-arbitrum-mainnet-archive
+# -----------------------------------------------------------------------------
+
+nodes = {
+  # ---------------------------------------------------------------------------
+  # Classic Archive (~700 GB) - Pre-Nitro History
+  # ---------------------------------------------------------------------------
+  # IMPORTANT: Uses FROZEN image offchainlabs/arb-node:v1.4.5-e97c1a4
+  # Classic snapshots available at https://snapshot-explorer.arbitrum.io/
+  #
+  # classic = {
+  #   role             = "arbitrum"
+  #   node_type        = "archive"
+  #   execution_client = "classic"
+  #   consensus_client = "classic"
+  #
+  #   latitude_id    = "sv_xxxxxxxxxxxx"
+  #   latitude_label = "XXXXXXXXXX"
+  #   plan           = "c3.small.x86"
+  #   site           = "CHI"
+  #   billing        = "hourly"
+  #   data_device    = "/dev/md127"
+  #   # domain       = "full.rpc.arb.example.com"  # Route 53 A record + HAProxy TLS (requires route53_zone_id)
+  # }
+
+  # ---------------------------------------------------------------------------
+  # Nitro Archive (~37 TB) - Post-Nitro History
+  # ---------------------------------------------------------------------------
+  # Auto-wired with classic node IP by Terraform.
+  # Sync: --init.latest=archive (snapshots discontinued May 2024, falls back to genesis).
+  #
+  # archive = {
+  #   role             = "arbitrum"
+  #   node_type        = "archive"
+  #   execution_client = "nitro"
+  #   consensus_client = "nitro"
+  #
+  #   latitude_id    = "sv_xxxxxxxxxxxx"
+  #   latitude_label = "XXXXXXXXXX"
+  #   plan           = "rs4-metal-xlarge"
+  #   site           = "CHI"
+  #   billing        = "hourly"
+  #   data_device    = "/dev/md127"
+  #   # domain       = "full.rpc.arb.example.com"  # Route 53 A record + HAProxy TLS (requires route53_zone_id)
+  #
+  #   # If the classic node is external (not in this stack), set this INSIDE this block:
+  #   # classic_redirect_url = "http://<classic-node-ip>:8547"
+  # }
+
+  # ---------------------------------------------------------------------------
+  # Nitro Full (~2.1 TB) - Pruned Node
+  # ---------------------------------------------------------------------------
+  # Snapshot auto-downloaded from snapshot.arbitrum.io
+  #
+  # full = {
+  #   role             = "arbitrum"
+  #   node_type        = "full"
+  #   execution_client = "nitro"
+  #   consensus_client = "nitro"
+  #
+  #   latitude_id    = "sv_xxxxxxxxxxxx"
+  #   latitude_label = "XXXXXXXXXX"
+  #   plan           = "rs4-metal-large"
+  #   site           = "CHI"
+  #   billing        = "hourly"
+  #   data_device    = "/dev/md127"
+  #   # domain       = "full.rpc.arb.example.com"  # Route 53 A record + HAProxy TLS (requires route53_zone_id)
+  # }
+}

@@ -1,0 +1,103 @@
+---
+# =============================================================================
+# Avalanche Role - Docker Install
+# =============================================================================
+# Single container: AvalancheGo (integrated execution + consensus)
+# =============================================================================
+
+- name: Display deployment configuration
+  ansible.builtin.debug:
+    msg: |
+      Deploying Avalanche {{ node_type }} node (docker):
+        Client: avalanchego ({{ avalanchego_version }})
+        Network: {{ avalanche_network }}
+        DB Type: {{ avalanche_db_type }}
+
+- name: Create configuration directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ service_user }}"
+    group: "{{ service_group }}"
+    mode: "0755"
+  loop:
+    - "{{ avalanche_config_dir }}"
+    - "{{ avalanche_config_dir }}/chains/C"
+    - "{{ docker_compose_dir }}"
+
+- name: Create data directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ service_user }}"
+    group: "{{ service_group }}"
+    mode: "0755"
+  loop:
+    - "{{ avalanche_data_dir }}/avalanchego"
+    - "{{ avalanche_data_dir }}/avalanchego/plugins"
+    - "{{ avalanche_data_dir }}/avalanchego/logs"
+    - "{{ avalanche_data_dir }}/avalanchego/staking"
+
+# ---------------------------------------------------------------------------
+# Configuration Files
+# ---------------------------------------------------------------------------
+
+- name: Deploy node configuration
+  ansible.builtin.template:
+    src: node.json.j2
+    dest: "{{ avalanche_config_dir }}/node.json"
+    owner: "{{ service_user }}"
+    group: "{{ service_group }}"
+    mode: "0644"
+  notify: Restart avalanche
+
+- name: Deploy C-chain configuration
+  ansible.builtin.template:
+    src: cchain-config.json.j2
+    dest: "{{ avalanche_config_dir }}/chains/C/config.json"
+    owner: "{{ service_user }}"
+    group: "{{ service_group }}"
+    mode: "0644"
+  notify: Restart avalanche
+
+# ---------------------------------------------------------------------------
+# Docker Compose Deployment
+# ---------------------------------------------------------------------------
+
+- name: Deploy Docker Compose file
+  ansible.builtin.template:
+    src: avalanchego.yml.j2
+    dest: "{{ docker_compose_dir }}/docker-compose.yml"
+    owner: "{{ service_user }}"
+    group: "{{ service_group }}"
+    mode: "0644"
+  notify: Restart avalanche
+
+- name: Deploy environment file
+  ansible.builtin.template:
+    src: env.j2
+    dest: "{{ docker_compose_dir }}/.env"
+    owner: "{{ service_user }}"
+    group: "{{ service_group }}"
+    mode: "0600"
+  notify: Restart avalanche
+
+# ---------------------------------------------------------------------------
+# Systemd Service
+# ---------------------------------------------------------------------------
+
+- name: Deploy systemd service
+  ansible.builtin.template:
+    src: avalanche.service.j2
+    dest: /etc/systemd/system/avalanche.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart avalanche
+
+- name: Enable and start avalanche service
+  ansible.builtin.systemd:
+    name: avalanche
+    enabled: true
+    state: started
+    daemon_reload: true

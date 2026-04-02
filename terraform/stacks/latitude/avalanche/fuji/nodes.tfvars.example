@@ -1,0 +1,49 @@
+# -----------------------------------------------------------------------------
+# Avalanche Nodes - Fuji Testnet - Latitude.sh Bare Metal
+# -----------------------------------------------------------------------------
+# Usage:
+#   terraform plan -var-file=nodes.tfvars
+#   terraform apply -var-file=nodes.tfvars
+# -----------------------------------------------------------------------------
+
+nodes = {
+  # ---------------------------------------------------------------------------
+  # Full Node - Fuji [Docker]
+  # ---------------------------------------------------------------------------
+  # Disk: ~500GB current (pruned)
+  #
+  # full = {
+  #   role             = "avalanche"
+  #   node_type        = "full"
+  #   execution_client = "avalanchego"
+  #   consensus_client = "avalanchego"
+  #
+  #   latitude_id    = "sv_xxxxxxxxxxxx"
+  #   latitude_label = "XXXXXXXXXX"
+  #   plan           = "c2-small-x86"
+  #   site           = "CHI"
+  #   billing        = "hourly"
+  #   data_device    = "/dev/md127"
+  #   # domain       = "full.rpc.avax.example.com"  # Route 53 A record + HAProxy TLS (requires route53_zone_id)
+  # }
+
+  # ---------------------------------------------------------------------------
+  # Archive Node - Fuji [Docker]
+  # ---------------------------------------------------------------------------
+  # Disk: ~2TB current
+  #
+  # archive = {
+  #   role             = "avalanche"
+  #   node_type        = "archive"
+  #   execution_client = "avalanchego"
+  #   consensus_client = "avalanchego"
+  #
+  #   latitude_id    = "sv_xxxxxxxxxxxx"
+  #   latitude_label = "XXXXXXXXXX"
+  #   plan           = "rs4-metal-large"
+  #   site           = "CHI"
+  #   billing        = "hourly"
+  #   data_device    = "/dev/md127"
+  #   # domain       = "full.rpc.avax.example.com"  # Route 53 A record + HAProxy TLS (requires route53_zone_id)
+  # }
+}

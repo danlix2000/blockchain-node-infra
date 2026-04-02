@@ -1,0 +1,6 @@
+---
+- name: Restart arbitrum
+  ansible.builtin.systemd:
+    name: arbitrum
+    state: restarted
+    daemon_reload: true

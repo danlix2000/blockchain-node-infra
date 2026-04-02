@@ -1,0 +1,54 @@
+---
+# -----------------------------------------------------------------------------
+# HAProxy Load Balancer Deployment Playbook
+# -----------------------------------------------------------------------------
+# Deploys dedicated HAProxy LB instances for HA multi-region RPC.
+# These are separate from blockchain nodes - they proxy traffic to backend
+# nodes' private IPs within the same region.
+#
+# Usage:
+#   ansible-playbook -i inventory/ethereum_mainnet_aws_ha_terraform_state.yml playbooks/haproxy-lb.yml
+#
+# Target specific region:
+#   ansible-playbook -i inventory/ethereum_mainnet_aws_ha_terraform_state.yml playbooks/haproxy-lb.yml --limit region_us_east_1
+#
+# Tags:
+#   - common: System setup (no Docker, no data volume)
+#   - haproxy: HAProxy reverse proxy (TLS + API key auth + multi-backend)
+# -----------------------------------------------------------------------------
+
+- name: Configure HAProxy load balancers
+  hosts: haproxy_lb
+  become: true
+  gather_facts: true
+
+  pre_tasks:
+    - name: Display deployment info
+      ansible.builtin.debug:
+        msg: |
+          Deploying HAProxy LB
+          - Host: {{ inventory_hostname }}
+          - Region: {{ region | default('unknown') }}
+          - Backend group: {{ haproxy_backend_group | default('none') }}
+          - Health endpoint: {{ haproxy_health_endpoint | default(false) }}
+
+  roles:
+    - role: common
+      tags: [common]
+
+    - role: haproxy
+      tags: [haproxy]
+
+  post_tasks:
+    - name: Display completion message
+      ansible.builtin.debug:
+        msg: |
+          HAProxy LB deployment complete!
+
+          Check status:
+            systemctl status haproxy
+
+          Endpoints:
+            HTTPS: https://{{ haproxy_domain | default('N/A') }}
+            Health: https://{{ haproxy_domain | default('N/A') }}/health
+            Stats: http://127.0.0.1:{{ haproxy_stats_port | default(8404) }}{{ haproxy_stats_uri | default('/haproxy?stats') }}

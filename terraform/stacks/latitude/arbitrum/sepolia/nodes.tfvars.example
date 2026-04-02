@@ -1,0 +1,57 @@
+# -----------------------------------------------------------------------------
+# Arbitrum Nodes - Sepolia Testnet - Latitude.sh Bare Metal
+# -----------------------------------------------------------------------------
+# Sepolia is Nitro-only (no classic node needed).
+# Archive sync: --init.latest=archive (snapshots discontinued May 2024, falls back to genesis).
+# Full sync: auto-downloaded from snapshot.arbitrum.io
+#
+# Workflow:
+#   1. Order servers on Latitude.sh dashboard
+#   2. Copy server IDs (sv_xxx) into latitude_id below
+#   3. Run RAID setup first: ansible-playbook playbooks/raid.yml
+#   4. terraform apply -var-file=nodes.tfvars
+#   5. ansible-playbook -i inventory/arbitrum_sepolia_latitude_terraform_state.yml playbooks/arbitrum.yml
+#
+# Node naming: {site}-{chain}-{network}-{node_key}
+# Example: chi-arbitrum-sepolia-archive
+# -----------------------------------------------------------------------------
+
+nodes = {
+  # ---------------------------------------------------------------------------
+  # Nitro Archive (~20 TB)
+  # ---------------------------------------------------------------------------
+  # Sync: --init.latest=archive (snapshots discontinued May 2024, falls back to genesis).
+  #
+  # archive = {
+  #   role             = "arbitrum"
+  #   node_type        = "archive"
+  #   execution_client = "nitro"
+  #   consensus_client = "nitro"
+  #
+  #   latitude_id    = "sv_xxxxxxxxxxxx"
+  #   latitude_label = "XXXXXXXXXX"
+  #   plan           = "rs4-metal-large"
+  #   site           = "CHI"
+  #   billing        = "hourly"
+  #   data_device    = "/dev/md127"
+  #   # domain       = "full.rpc.arb.example.com"  # Route 53 A record + HAProxy TLS (requires route53_zone_id)
+  # }
+
+  # ---------------------------------------------------------------------------
+  # Nitro Full (~1.7 TB)
+  # ---------------------------------------------------------------------------
+  # full = {
+  #   role             = "arbitrum"
+  #   node_type        = "full"
+  #   execution_client = "nitro"
+  #   consensus_client = "nitro"
+  #
+  #   latitude_id    = "sv_xxxxxxxxxxxx"
+  #   latitude_label = "XXXXXXXXXX"
+  #   plan           = "c3.small.x86"
+  #   site           = "CHI"
+  #   billing        = "hourly"
+  #   data_device    = "/dev/md127"
+  #   # domain       = "full.rpc.arb.example.com"  # Route 53 A record + HAProxy TLS (requires route53_zone_id)
+  # }
+}

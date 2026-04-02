@@ -1,0 +1,123 @@
+---
+# =============================================================================
+# Arbitrum Docker Node Configuration
+# =============================================================================
+# Applies to all hosts in the "arbitrum" inventory group.
+# Covers both Nitro nodes (full + archive) and Classic archive nodes.
+#
+# Secrets: Create vault.yml in this directory using ansible-vault create.
+# Required vault variables (adjust URLs per network - mainnet or sepolia):
+#   vault_arbitrum_parent_chain_url  - L1 Ethereum RPC endpoint
+#   vault_arbitrum_beacon_url        - L1 beacon endpoint (port 5052, for blob data)
+#   vault_haproxy_api_key            - UUID4 API key (generate with: uuidgen)
+#   vault_haproxy_stats_password     - HAProxy stats page password
+# =============================================================================
+
+# Service user isolation (Arbitrum = UID 2001)
+service_user: arbitrum
+service_group: arbitrum
+service_uid: 2001
+service_gid: 2001
+
+# Client versions
+# IMPORTANT: Classic version is FROZEN - do not update the classic image.
+arbitrum_nitro_version: "v3.9.5-66e42c4"
+arbitrum_classic_version: "v1.4.5-e97c1a4"
+
+# Docker images
+docker_images:
+  nitro: "offchainlabs/nitro-node"
+  classic: "offchainlabs/arb-node"
+
+# Network (overridden for sepolia via group_vars/network_sepolia/main.yml)
+arbitrum_network: mainnet
+
+# Directories
+arbitrum_data_dir: "{{ data_mount_point }}"
+arbitrum_config_dir: /etc/arbitrum
+docker_compose_dir: "{{ arbitrum_config_dir }}/docker"
+
+# Ports
+ports:
+  http_rpc: 8547
+  classic_ws: 8548
+
+# Chain ID (mainnet only; sepolia uses --chain.name=sepolia-rollup)
+arbitrum_chain_id: 42161
+
+# RPC APIs (varies by node_type - applied in template)
+arbitrum_http_apis_archive: "net,web3,debug,eth,arb,txpool,arbtrace,arbdebug"
+arbitrum_http_apis_full: "net,web3,eth,txpool,debug"
+arbitrum_ws_apis_archive: "net,web3,eth,arb,txpool"
+arbitrum_ws_apis_full: "net,web3,eth,arb,trace,txpool,debug"
+
+# Gas caps
+arbitrum_gas_cap_archive: 1000000000    # mainnet archive
+arbitrum_gas_cap_full: 10000000000      # full nodes + sepolia archive
+
+# Feed timeouts
+arbitrum_feed_client_timeout: "120s"
+arbitrum_feed_write_timeout: "120s"
+
+# HTTP server timeouts (mainnet archive uses shorter 600s - see template)
+arbitrum_http_read_header_timeout: "1800s"
+arbitrum_http_read_timeout: "1800s"
+arbitrum_http_write_timeout: "1800s"
+
+# EVM timeouts
+arbitrum_evm_timeout_archive_mainnet: "500s"
+arbitrum_evm_timeout_archive_sepolia: "300s"
+arbitrum_evm_timeout_full: "0"
+
+# RPC batch settings
+arbitrum_max_batch_response_size: 10000000
+arbitrum_batch_request_limit: 10000000000
+arbitrum_max_blob_tx_tip_cap_gwei: 50
+
+# Snapshot init (archive and full)
+# Archive: --init.latest=archive (falls back to genesis - snapshots discontinued May 2024)
+#          Mainnet: only stale 2023 snapshots; get from node operators or sync from genesis
+#          Sepolia: no snapshots; syncs from genesis
+# Full:    --init.latest=pruned (auto-downloads pruned snapshot)
+# Classic: snapshots available at https://snapshot-explorer.arbitrum.io/
+arbitrum_snapshot_url: "https://snapshot.arbitrum.io/"
+
+# Full node cache settings
+arbitrum_trie_clean_cache: 1200
+arbitrum_trie_dirty_cache: 2048
+arbitrum_snapshot_cache: 800
+arbitrum_block_count: 4096
+arbitrum_database_cache: 8192
+arbitrum_tx_fee_cap: 10000000000
+
+# Classic redirect (mainnet nitro archive only)
+# Auto-wired by Terraform as a host variable pointing to classic node IP.
+# Empty string = no classic-redirect flag (e.g. sepolia, or classic node itself).
+arbitrum_classic_redirect_url: ""
+arbitrum_classic_redirect_timeout: "500s"
+
+# Classic node configuration
+arbitrum_classic_cache_timed_expire: "30m"
+arbitrum_classic_checkpoint_gas_frequency: 156250000
+arbitrum_classic_message_process_count: 100
+arbitrum_classic_yield_instruction_count: 100000000
+arbitrum_classic_cache_lru_size: 2000
+arbitrum_classic_feed_input_timeout: "20s"
+arbitrum_classic_feed_output_ping: "30s"
+arbitrum_classic_feed_client_timeout: "30s"
+arbitrum_classic_feed_io_timeout: "10s"
+arbitrum_classic_feed_max_send_queue: 4096
+arbitrum_classic_log_idle_sleep: "200ms"
+
+# Secrets - resolved from vault.yml at runtime
+arbitrum_parent_chain_url: "{{ vault_arbitrum_parent_chain_url }}"
+arbitrum_beacon_url: "{{ vault_arbitrum_beacon_url }}"
+
+# HAProxy
+# Arbitrum serves HTTP and WS on the same port (8547).
+haproxy_enabled: true
+haproxy_backend_http_port: "{{ ports.http_rpc }}"
+haproxy_backend_ws_port: "{{ ports.http_rpc }}"
+haproxy_backend_ws_enabled: true
+haproxy_api_key: "{{ vault_haproxy_api_key | default('') }}"
+haproxy_stats_password: "{{ vault_haproxy_stats_password | default('') }}"

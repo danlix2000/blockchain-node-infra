@@ -1,0 +1,59 @@
+all:
+  children:
+    ethereum:
+      hosts:
+        ci-ethereum:
+          ansible_connection: local
+          ansible_host: 127.0.0.1
+          node_type: full
+          execution_client: geth
+          consensus_client: prysm
+          data_device: /dev/null
+    erigon:
+      hosts:
+        ci-erigon:
+          ansible_connection: local
+          ansible_host: 127.0.0.1
+          node_type: full
+          execution_client: erigon
+          consensus_client: caplin
+          data_device: /dev/null
+    avalanche:
+      hosts:
+        ci-avalanche:
+          ansible_connection: local
+          ansible_host: 127.0.0.1
+          node_type: archive
+          execution_client: avalanchego
+          consensus_client: avalanchego
+          data_device: /dev/null
+    arbitrum:
+      hosts:
+        ci-arbitrum:
+          ansible_connection: local
+          ansible_host: 127.0.0.1
+          node_type: full
+          execution_client: nitro
+          consensus_client: nitro
+          data_device: /dev/null
+    haproxy_lb:
+      hosts:
+        ci-haproxy:
+          ansible_connection: local
+          ansible_host: 127.0.0.1
+          haproxy_backend_group: backend_us_east_1
+          haproxy_health_endpoint: true
+          region: us-east-1
+    network_mainnet:
+      hosts:
+        ci-ethereum: {}
+        ci-erigon: {}
+        ci-avalanche: {}
+        ci-arbitrum: {}
+    platform_aws:
+      hosts:
+        ci-ethereum: {}
+        ci-erigon: {}
+        ci-avalanche: {}
+        ci-arbitrum: {}
+        ci-haproxy: {}

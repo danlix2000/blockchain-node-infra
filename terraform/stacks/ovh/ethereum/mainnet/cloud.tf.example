@@ -1,0 +1,33 @@
+# =============================================================================
+# HCP Terraform (Terraform Cloud) Backend Configuration
+# =============================================================================
+# Separate workspace per platform to isolate state.
+#
+# Setup:
+#   1. Create workspace "ovh-ethereum-mainnet" in your TFC organization
+#   2. Set execution mode to "Local" in workspace settings
+#   3. Copy this file to cloud.tf
+#   4. Run: terraform init
+#
+# Authentication:
+#   export TF_TOKEN_app_terraform_io="your-api-token"
+#   # or: terraform login
+#
+# OVH Authentication:
+#   export OVH_ENDPOINT="ovh-us"
+#   export OVH_APPLICATION_KEY="your-application-key"
+#   export OVH_APPLICATION_SECRET="your-application-secret"
+#   export OVH_CONSUMER_KEY="your-consumer-key"
+#
+# Create OVH API credentials at: https://api.ovh.com/createToken/
+# =============================================================================
+
+terraform {
+  cloud {
+    organization = "your-organization"
+
+    workspaces {
+      name = "ovh-ethereum-mainnet"
+    }
+  }
+}

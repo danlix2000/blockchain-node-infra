@@ -1,0 +1,34 @@
+---
+# =============================================================================
+# RAID Role - Defaults
+# =============================================================================
+
+# RAID array device name (use md127 to avoid conflicts with Latitude OS arrays md0/md1)
+raid_device: /dev/md127
+
+# RAID level (0 = striped for performance)
+raid_level: 0
+
+# Filesystem to create on the RAID array
+raid_fs_type: ext4
+
+# Mount point for the RAID array
+raid_mount_point: /data
+
+# Mount options
+raid_mount_opts: noatime,nodiratime
+
+# ---------------------------------------------------------------------------
+# Disk selection
+# ---------------------------------------------------------------------------
+# Explicit list of disks to use in the RAID array. When set, only these disks
+# are used (no auto-discovery). Specify full paths.
+#
+# Disk names are unknown until after server provisioning and OS install, so
+# pass per-host at Ansible runtime using extra-vars:
+#   ansible-playbook playbooks/raid.yml --limit <hostname> \
+#     -e '{"raid_disks":["/dev/nvme2n1","/dev/nvme3n1"]}'
+#
+# When empty (default), auto-discovers NVMe data disks (excludes OS disk).
+# SATA/SAS disks are never included in auto-discovery.
+raid_disks: []

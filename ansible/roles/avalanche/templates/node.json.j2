@@ -1,0 +1,21 @@
+{
+{% if external_ip | default('') != '' %}
+    "public-ip": "{{ external_ip }}",
+{% endif %}
+    "http-host": "{{ avalanche_http_host }}",
+    "http-port": {{ ports.http_api }},
+    "staking-port": {{ ports.p2p_staking }},
+    "network-id": "{{ avalanche_network }}",
+    "network-compression-type": "{{ avalanche_network_compression }}",
+    "pruning-enabled": {{ (node_type == 'full') | lower }},
+    "index-enabled": {{ (node_type == 'archive') | lower }},
+    "http-allowed-hosts": "{{ avalanche_http_allowed_hosts }}",
+    "index-transactions": {{ (node_type == 'archive') | lower }},
+    "consensus-shutdown-timeout": "{{ avalanche_consensus_shutdown_timeout }}",
+    "http-shutdown-timeout": "{{ avalanche_http_shutdown_timeout }}",
+    "db-dir": "/data/db",
+    "plugin-dir": "/data/plugins",
+    "db-type": "{{ avalanche_db_type }}",
+    "index-allow-incomplete": {{ avalanche_index_allow_incomplete | lower }},
+    "allow-unfinalized-queries": {{ avalanche_allow_unfinalized_queries | lower }}
+}

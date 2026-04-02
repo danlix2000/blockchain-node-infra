@@ -1,0 +1,147 @@
+# {{ ansible_managed }}
+
+{% if execution_client == 'classic' %}
+services:
+  arbitrum-classic:
+    image: {{ docker_images.classic }}:${CLASSIC_VERSION}
+    container_name: arbitrum-classic
+    restart: unless-stopped
+    user: "${UID}:${GID}"
+    environment:
+      HOME: /home/user
+    privileged: true
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+    volumes:
+      - {{ arbitrum_data_dir }}/arbitrum-mainnet:/home/user/.arbitrum/mainnet
+    ports:
+      - "{{ ports.http_rpc }}:{{ ports.http_rpc }}"
+      - "{{ ports.classic_ws }}:{{ ports.classic_ws }}"
+    command:
+      - --l1.url={{ arbitrum_parent_chain_url }}
+      - --l2.disable-upstream
+      - --node.chain-id=42161
+      - --node.rpc.addr=0.0.0.0
+      - --node.ws.addr=0.0.0.0
+      - --node.ws.path=/
+      - --node.ws.port={{ ports.classic_ws }}
+      - --node.rpc.tracing.enable
+      - --node.cache.allow-slow-lookup
+      - --core.lazy-load-core-machine
+      - --core.cache.timed-expire={{ arbitrum_classic_cache_timed_expire }}
+      - --core.checkpoint-gas-frequency={{ arbitrum_classic_checkpoint_gas_frequency }}
+      - --core.message-process-count={{ arbitrum_classic_message_process_count }}
+      - --core.yield-instruction-count={{ arbitrum_classic_yield_instruction_count }}
+      - --core.cache.lru-size={{ arbitrum_classic_cache_lru_size }}
+      - --feed.input.timeout={{ arbitrum_classic_feed_input_timeout }}
+      - --feed.output.ping={{ arbitrum_classic_feed_output_ping }}
+      - --feed.output.client-timeout={{ arbitrum_classic_feed_client_timeout }}
+      - --feed.output.io-timeout={{ arbitrum_classic_feed_io_timeout }}
+      - --feed.output.max-send-queue={{ arbitrum_classic_feed_max_send_queue }}
+      - --node.log-idle-sleep={{ arbitrum_classic_log_idle_sleep }}
+    logging:
+      driver: json-file
+      options:
+        max-size: "100m"
+        max-file: "5"
+
+{% else %}
+services:
+  arbitrum-nitro:
+    image: {{ docker_images.nitro }}:${NITRO_VERSION}
+    container_name: arbitrum-nitro
+    restart: unless-stopped
+    user: "${UID}:${GID}"
+    environment:
+      HOME: /home/user
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+    volumes:
+      - {{ arbitrum_data_dir }}/arbitrum:/home/user/.arbitrum
+      - {{ arbitrum_data_dir }}/tmp:/tmp
+    ports:
+      - "{{ ports.http_rpc }}:{{ ports.http_rpc }}"
+    command:
+      - --parent-chain.connection.url={{ arbitrum_parent_chain_url }}
+      - --parent-chain.blob-client.beacon-url={{ arbitrum_beacon_url }}
+{% if arbitrum_network == 'mainnet' %}
+      - --chain.id={{ arbitrum_chain_id }}
+{% else %}
+      - --chain.name=sepolia-rollup
+      - --node.staker.enable=false
+{% endif %}
+      - --http.corsdomain=*
+      - --http.addr=0.0.0.0
+      - --http.vhosts=*
+{% if node_type == 'archive' %}
+      - --http.api={{ arbitrum_http_apis_archive }}
+{% else %}
+      - --http.api={{ arbitrum_http_apis_full }}
+{% endif %}
+      - --ws.expose-all
+      - --ws.rpcprefix=/
+      - --ws.port={{ ports.http_rpc }}
+      - --ws.addr=0.0.0.0
+      - --ws.origins=*
+{% if node_type == 'archive' %}
+      - --ws.api={{ arbitrum_ws_apis_archive }}
+{% else %}
+      - --ws.api={{ arbitrum_ws_apis_full }}
+{% endif %}
+{% if node_type == 'archive' %}
+      - --init.latest=archive
+      - --init.latest-base={{ arbitrum_snapshot_url }}
+      - --execution.caching.archive
+{% if arbitrum_classic_redirect_url | default('') != '' %}
+      - --execution.rpc.classic-redirect={{ arbitrum_classic_redirect_url }}
+      - --execution.rpc.classic-redirect-timeout={{ arbitrum_classic_redirect_timeout }}
+{% endif %}
+{% else %}
+      - --init.latest=pruned
+      - --init.latest-base={{ arbitrum_snapshot_url }}
+      - --execution.caching.trie-clean-cache={{ arbitrum_trie_clean_cache }}
+      - --execution.caching.trie-dirty-cache={{ arbitrum_trie_dirty_cache }}
+      - --execution.caching.snapshot-cache={{ arbitrum_snapshot_cache }}
+      - --execution.caching.block-count={{ arbitrum_block_count }}
+      - --execution.caching.database-cache={{ arbitrum_database_cache }}
+      - --execution.rpc.tx-fee-cap={{ arbitrum_tx_fee_cap }}
+{% endif %}
+{% if node_type == 'archive' and arbitrum_network == 'mainnet' %}
+      - --execution.rpc.gas-cap={{ arbitrum_gas_cap_archive }}
+{% else %}
+      - --execution.rpc.gas-cap={{ arbitrum_gas_cap_full }}
+{% endif %}
+{% if node_type == 'archive' %}
+{% if arbitrum_network == 'mainnet' %}
+      - --execution.rpc.evm-timeout={{ arbitrum_evm_timeout_archive_mainnet }}
+{% else %}
+      - --execution.rpc.evm-timeout={{ arbitrum_evm_timeout_archive_sepolia }}
+{% endif %}
+{% else %}
+      - --execution.rpc.evm-timeout={{ arbitrum_evm_timeout_full }}
+{% endif %}
+      - --node.feed.output.client-timeout={{ arbitrum_feed_client_timeout }}
+      - --node.feed.output.write-timeout={{ arbitrum_feed_write_timeout }}
+{% if node_type == 'archive' and arbitrum_network == 'mainnet' %}
+      - --http.server-timeouts.read-header-timeout=600s
+      - --http.server-timeouts.read-timeout=600s
+      - --http.server-timeouts.write-timeout=600s
+{% else %}
+      - --http.server-timeouts.read-header-timeout={{ arbitrum_http_read_header_timeout }}
+      - --http.server-timeouts.read-timeout={{ arbitrum_http_read_timeout }}
+      - --http.server-timeouts.write-timeout={{ arbitrum_http_write_timeout }}
+{% endif %}
+      - --rpc.max-batch-response-size={{ arbitrum_max_batch_response_size }}
+      - --rpc.batch-request-limit={{ arbitrum_batch_request_limit }}
+      - --node.batch-poster.data-poster.max-blob-tx-tip-cap-gwei={{ arbitrum_max_blob_tx_tip_cap_gwei }}
+    logging:
+      driver: json-file
+      options:
+        max-size: "100m"
+        max-file: "5"
+
+{% endif %}

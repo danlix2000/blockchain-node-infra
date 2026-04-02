@@ -1,0 +1,75 @@
+---
+# =============================================================================
+# Avalanche Role - Default Fallbacks
+# =============================================================================
+# These are FALLBACK values only. Primary configuration should be in:
+#   - inventory/group_vars/all/main.yml       (global settings)
+#   - inventory/group_vars/avalanche/main.yml (chain configuration)
+#   - Terraform inventory                      (per-host overrides)
+#
+# Role defaults have LOWEST precedence in Ansible.
+# =============================================================================
+
+# Fallback client selection (should be set in inventory)
+execution_client: avalanchego
+node_type: archive
+
+# Fallback network
+avalanche_network: mainnet
+
+# Fallback version (should be set in inventory/group_vars/avalanche/main.yml)
+avalanchego_version: "v1.14.1"
+
+# Fallback image
+docker_images:
+  avalanchego: "avaplatform/avalanchego"
+
+# Fallback directories
+avalanche_data_dir: "{{ data_mount_point | default('/data') }}"
+avalanche_config_dir: /etc/avalanche
+docker_compose_dir: "{{ avalanche_config_dir }}/docker"
+
+# Fallback service user (should be in group_vars/avalanche/main.yml)
+service_user: avalanche
+service_group: avalanche
+service_uid: 2002
+service_gid: 2002
+
+# Fallback node configuration
+avalanche_http_host: "0.0.0.0"
+avalanche_network_compression: "zstd"
+avalanche_db_type: "pebbledb"
+avalanche_consensus_shutdown_timeout: "2m"
+avalanche_http_shutdown_timeout: "30s"
+avalanche_http_allowed_hosts: "*"
+avalanche_index_allow_incomplete: false
+avalanche_allow_unfinalized_queries: true
+
+# Fallback C-chain RPC APIs
+avalanche_cchain_eth_apis:
+  - eth
+  - eth-filter
+  - net
+  - web3
+  - internal-eth
+  - internal-blockchain
+  - internal-transaction
+  - debug
+
+# Fallback P2P
+external_ip: ""
+
+# Fallback ports
+ports:
+  http_api: 9650
+  p2p_staking: 9651
+
+# Firewall (disabled by default - AWS uses Security Groups)
+# Enable for bare metal via group_vars/platform_latitude/ or platform_ovh/
+avalanche_firewall_enabled: false
+# Per-chain override for trusted IPs. Empty = falls back to global firewall_allowed_ips.
+avalanche_firewall_allowed_ips: []
+
+# Public ports (open to all) - P2P/staking only
+avalanche_firewall_public_ports:
+  - { port: 9651, proto: "tcp", comment: "P2P staking" }

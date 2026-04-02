@@ -1,0 +1,11 @@
+---
+# =============================================================================
+# Avalanche Role - Docker Deployment
+# =============================================================================
+
+- name: Include Docker deployment tasks
+  ansible.builtin.include_tasks: docker.yml
+
+- name: Configure firewall
+  ansible.builtin.include_tasks: firewall.yml
+  when: avalanche_firewall_enabled | bool

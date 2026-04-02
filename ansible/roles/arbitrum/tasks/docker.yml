@@ -1,0 +1,105 @@
+---
+# =============================================================================
+# Arbitrum Role - Docker Install
+# =============================================================================
+# Deploys the Arbitrum node via Docker Compose + systemd.
+#
+# execution_client == 'nitro'   -> Nitro node (full or archive)
+# execution_client == 'classic' -> Classic archive (pre-Nitro history, frozen image)
+# =============================================================================
+
+- name: Display deployment configuration
+  ansible.builtin.debug:
+    msg: |
+      Deploying Arbitrum {{ node_type }} node (docker):
+        Client: {{ execution_client }}
+        {% if execution_client == 'nitro' %}
+        Nitro version: {{ arbitrum_nitro_version }}
+        {% else %}
+        Classic version: {{ arbitrum_classic_version }} (FROZEN image)
+        {% endif %}
+        Network: {{ arbitrum_network }}
+
+# ---------------------------------------------------------------------------
+# Directories
+# ---------------------------------------------------------------------------
+
+- name: Create configuration directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ service_user }}"
+    group: "{{ service_group }}"
+    mode: "0755"
+  loop:
+    - "{{ arbitrum_config_dir }}"
+    - "{{ docker_compose_dir }}"
+
+- name: Create Nitro data directory
+  ansible.builtin.file:
+    path: "{{ arbitrum_data_dir }}/arbitrum"
+    state: directory
+    owner: "{{ service_uid }}"
+    group: "{{ service_gid }}"
+    mode: "0755"
+  when: execution_client == 'nitro'
+
+- name: Create Classic data directory
+  ansible.builtin.file:
+    path: "{{ arbitrum_data_dir }}/arbitrum-mainnet"
+    state: directory
+    owner: "{{ service_uid }}"
+    group: "{{ service_gid }}"
+    mode: "0755"
+  when: execution_client == 'classic'
+
+- name: Create tmp directory for snapshot download
+  ansible.builtin.file:
+    path: "{{ arbitrum_data_dir }}/tmp"
+    state: directory
+    owner: "{{ service_uid }}"
+    group: "{{ service_gid }}"
+    mode: "0755"
+  when: execution_client == 'nitro'
+
+# ---------------------------------------------------------------------------
+# Docker Compose Deployment
+# ---------------------------------------------------------------------------
+
+- name: Deploy Docker Compose file
+  ansible.builtin.template:
+    src: arbitrum.yml.j2
+    dest: "{{ docker_compose_dir }}/docker-compose.yml"
+    owner: "{{ service_user }}"
+    group: "{{ service_group }}"
+    mode: "0644"
+  notify: Restart arbitrum
+
+- name: Deploy environment file
+  ansible.builtin.template:
+    src: env.j2
+    dest: "{{ docker_compose_dir }}/.env"
+    owner: "{{ service_user }}"
+    group: "{{ service_group }}"
+    mode: "0600"
+  notify: Restart arbitrum
+
+# ---------------------------------------------------------------------------
+# Systemd Service
+# ---------------------------------------------------------------------------
+
+- name: Deploy systemd service
+  ansible.builtin.template:
+    src: arbitrum.service.j2
+    dest: /etc/systemd/system/arbitrum.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart arbitrum
+
+- name: Enable and start arbitrum service
+  ansible.builtin.systemd:
+    name: arbitrum
+    enabled: true
+    state: started
+    daemon_reload: true

@@ -1,0 +1,7 @@
+---
+- name: Include Docker deployment tasks
+  ansible.builtin.include_tasks: docker.yml
+
+- name: Configure firewall
+  ansible.builtin.include_tasks: firewall.yml
+  when: arbitrum_firewall_enabled | bool

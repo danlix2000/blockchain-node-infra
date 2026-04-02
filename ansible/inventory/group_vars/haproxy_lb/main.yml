@@ -1,0 +1,25 @@
+---
+# =============================================================================
+# HAProxy Load Balancer Configuration
+# =============================================================================
+# Applies to all hosts in the "haproxy_lb" inventory group.
+# These are dedicated HAProxy instances that proxy traffic to backend
+# blockchain nodes' private IPs within the same region.
+#
+# Secrets: Create vault.yml in this directory using ansible-vault create.
+# Required vault variables:
+#   vault_haproxy_api_key       - UUID4 API key for RPC authentication
+#   vault_haproxy_stats_password - HAProxy stats page password
+# =============================================================================
+
+# --- Common role overrides ---
+# HAProxy LB nodes don't need Docker (no data_device set = data volume setup skipped)
+install_docker: false
+
+# --- HAProxy ---
+haproxy_enabled: true
+haproxy_health_endpoint: true
+
+# API key and stats password from vault
+haproxy_api_key: "{{ vault_haproxy_api_key | default('') }}"
+haproxy_stats_password: "{{ vault_haproxy_stats_password | default('') }}"

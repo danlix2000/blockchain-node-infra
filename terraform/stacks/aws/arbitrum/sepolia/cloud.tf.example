@@ -1,0 +1,17 @@
+# =============================================================================
+# HCP Terraform (Terraform Cloud) Backend Configuration
+# =============================================================================
+
+terraform {
+  cloud {
+    organization = "your-organization"
+
+    workspaces {
+      name = "aws-arbitrum-sepolia"
+    }
+  }
+}
+
+# Authentication: export TF_TOKEN_app_terraform_io="your-api-token"
+# Or run: terraform login
+# Execution mode: LOCAL (set in TF Cloud workspace settings)

@@ -1,0 +1,77 @@
+---
+# =============================================================================
+# Avalanche Docker Node Configuration
+# =============================================================================
+# Applies to Docker-based nodes (role = "avalanche" in nodes.tfvars).
+# Network-specific overrides go in group_vars/network_*/main.yml
+#
+# Secrets: Create vault.yml in this directory using ansible-vault create.
+# Required vault variables:
+#   vault_haproxy_api_key         - UUID4 API key (generate with: uuidgen)
+#   vault_haproxy_stats_password  - HAProxy stats page password
+# =============================================================================
+
+# Service user isolation (Avalanche = UID 2002)
+service_user: avalanche
+service_group: avalanche
+service_uid: 2002
+service_gid: 2002
+
+# Client version (pinned for reproducible deployments)
+avalanchego_version: "v1.14.1"
+
+# Docker image
+docker_images:
+  avalanchego: "avaplatform/avalanchego"
+
+# Network
+avalanche_network: mainnet
+
+# Node configuration
+avalanche_http_host: "0.0.0.0"
+avalanche_network_compression: "zstd"
+avalanche_db_type: "pebbledb"
+avalanche_consensus_shutdown_timeout: "2m"
+avalanche_http_shutdown_timeout: "30s"
+avalanche_http_allowed_hosts: "*"
+avalanche_index_allow_incomplete: false
+avalanche_allow_unfinalized_queries: true
+
+# C-chain RPC APIs
+avalanche_cchain_eth_apis:
+  - eth
+  - eth-filter
+  - net
+  - web3
+  - internal-eth
+  - internal-blockchain
+  - internal-transaction
+  - debug
+
+# Directories
+avalanche_data_dir: "{{ data_mount_point }}"
+avalanche_config_dir: /etc/avalanche
+docker_compose_dir: "{{ avalanche_config_dir }}/docker"
+
+# P2P configuration
+external_ip: ""
+
+# Ports
+ports:
+  http_api: 9650
+  p2p_staking: 9651
+
+# --- HAProxy ---
+# Backend port maps to AvalancheGo HTTP API port.
+# Avalanche serves HTTP and WS on the same port (9650).
+haproxy_enabled: true
+haproxy_backend_http_port: "{{ ports.http_api }}"
+haproxy_backend_ws_port: "{{ ports.http_api }}"
+haproxy_backend_ws_enabled: false
+# C-chain JSON-RPC is served at /ext/bc/C/rpc, not /
+haproxy_health_check_uri: "/ext/bc/C/rpc"
+
+# HAProxy secrets (per-role isolation - each role group has its own API key).
+# Referenced from vault.yml (encrypted). Create with: ansible-vault create vault.yml
+haproxy_api_key: "{{ vault_haproxy_api_key | default('') }}"
+haproxy_stats_password: "{{ vault_haproxy_stats_password | default('') }}"

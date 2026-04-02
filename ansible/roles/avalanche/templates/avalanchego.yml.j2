@@ -1,0 +1,31 @@
+# {{ ansible_managed }}
+
+services:
+  avalanchego:
+    image: {{ docker_images.avalanchego }}:${AVALANCHEGO_VERSION}
+    container_name: avalanchego
+    restart: unless-stopped
+    user: "${UID}:${GID}"
+    network_mode: host
+    stop_grace_period: 3m
+    volumes:
+      - {{ avalanche_data_dir }}/avalanchego:/data
+      - {{ avalanche_config_dir }}/node.json:/config/node.json:ro
+      - {{ avalanche_config_dir }}/chains:/config/chains:ro
+    command:
+      - /avalanchego/build/avalanchego
+      - --data-dir=/data
+      - --log-dir=/data/logs
+      - --config-file=/config/node.json
+      - --chain-config-dir=/config/chains
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:{{ ports.http_api }}/ext/health | grep -q healthy || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 120s
+    logging:
+      driver: json-file
+      options:
+        max-size: "100m"
+        max-file: "5"

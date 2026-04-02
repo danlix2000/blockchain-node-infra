@@ -1,0 +1,12 @@
+---
+# =============================================================================
+# Fuji Testnet Network Configuration
+# =============================================================================
+# Applies to all hosts in the "network_fuji" inventory group.
+# Overrides values from group_vars/avalanche/ for Fuji-specific settings.
+#
+# Ansible group precedence (alphabetical):
+#   network_fuji > avalanche
+# =============================================================================
+
+avalanche_network: fuji

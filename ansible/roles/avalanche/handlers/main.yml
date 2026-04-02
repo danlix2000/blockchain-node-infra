@@ -1,0 +1,10 @@
+---
+# -----------------------------------------------------------------------------
+# Avalanche Role Handlers
+# -----------------------------------------------------------------------------
+
+- name: Restart avalanche
+  ansible.builtin.systemd:
+    name: avalanche
+    state: restarted
+    daemon_reload: true

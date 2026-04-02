@@ -1,0 +1,152 @@
+---
+# =============================================================================
+# Arbitrum Role - Default Fallbacks
+# =============================================================================
+# These are FALLBACK values only. Primary configuration should be in:
+#   - inventory/group_vars/all/main.yml            (global settings)
+#   - inventory/group_vars/arbitrum/main.yml       (chain configuration)
+#   - Terraform inventory                           (per-host overrides)
+#
+# Role defaults have LOWEST precedence in Ansible.
+# =============================================================================
+
+# Fallback client selection (should be set in inventory)
+# 'nitro'   - Offchain Labs Nitro node (post-Nitro history, full + archive)
+# 'classic' - Offchain Labs Classic node (pre-Nitro history, archive only, FROZEN image)
+execution_client: nitro
+node_type: archive
+
+# Fallback network
+arbitrum_network: mainnet
+
+# Fallback versions (should be set in inventory/group_vars/arbitrum/main.yml)
+# IMPORTANT: Classic version is FROZEN - the arb-node image is no longer updated.
+arbitrum_nitro_version: "v3.9.5-66e42c4"
+arbitrum_classic_version: "v1.4.5-e97c1a4"
+
+# Fallback images
+docker_images:
+  nitro: "offchainlabs/nitro-node"
+  classic: "offchainlabs/arb-node"
+
+# Fallback directories
+arbitrum_data_dir: "{{ data_mount_point | default('/data') }}"
+arbitrum_config_dir: /etc/arbitrum
+docker_compose_dir: "{{ arbitrum_config_dir }}/docker"
+
+# Fallback service user (should be in group_vars/arbitrum/main.yml)
+service_user: arbitrum
+service_group: arbitrum
+service_uid: 2001
+service_gid: 2001
+
+# Fallback ports
+ports:
+  http_rpc: 8547
+  classic_ws: 8548
+
+# Firewall (disabled by default - AWS uses Security Groups)
+# Enable for bare metal via group_vars/platform_latitude/ or platform_ovh/
+# No public P2P ports needed - Arbitrum uses sequencer feed (outbound only)
+arbitrum_firewall_enabled: false
+# Per-chain override for trusted IPs. Empty = falls back to global firewall_allowed_ips.
+arbitrum_firewall_allowed_ips: []
+
+# -----------------------------------------------------------------------------
+# Nitro: Chain identification
+# -----------------------------------------------------------------------------
+arbitrum_chain_id: 42161  # Arbitrum One mainnet; sepolia uses --chain.name instead
+
+# -----------------------------------------------------------------------------
+# Nitro: RPC APIs (differs by node_type)
+# -----------------------------------------------------------------------------
+arbitrum_http_apis_archive: "net,web3,debug,eth,arb,txpool,arbtrace,arbdebug"
+arbitrum_http_apis_full: "net,web3,eth,txpool,debug"
+arbitrum_ws_apis_archive: "net,web3,eth,arb,txpool"
+arbitrum_ws_apis_full: "net,web3,eth,arb,trace,txpool,debug"
+
+# -----------------------------------------------------------------------------
+# Nitro: Gas caps
+# -----------------------------------------------------------------------------
+arbitrum_gas_cap_archive: 1000000000    # mainnet archive (lower, more conservative)
+arbitrum_gas_cap_full: 10000000000      # full nodes and sepolia archive
+
+# -----------------------------------------------------------------------------
+# Nitro: Feed timeouts
+# -----------------------------------------------------------------------------
+arbitrum_feed_client_timeout: "120s"
+arbitrum_feed_write_timeout: "120s"
+
+# -----------------------------------------------------------------------------
+# Nitro: HTTP server timeouts
+# Note: mainnet archive uses shorter 600s timeouts (set inline in template)
+# -----------------------------------------------------------------------------
+arbitrum_http_read_header_timeout: "1800s"
+arbitrum_http_read_timeout: "1800s"
+arbitrum_http_write_timeout: "1800s"
+
+# -----------------------------------------------------------------------------
+# Nitro: EVM timeouts
+# -----------------------------------------------------------------------------
+arbitrum_evm_timeout_archive_mainnet: "500s"
+arbitrum_evm_timeout_archive_sepolia: "300s"
+arbitrum_evm_timeout_full: "0"  # 0 = no timeout
+
+# -----------------------------------------------------------------------------
+# Nitro: RPC batch settings
+# -----------------------------------------------------------------------------
+arbitrum_max_batch_response_size: 10000000
+arbitrum_batch_request_limit: 10000000000
+arbitrum_max_blob_tx_tip_cap_gwei: 50
+
+# -----------------------------------------------------------------------------
+# Nitro: Snapshot init (archive and full)
+# Archive: --init.latest=archive (falls back to genesis - snapshots discontinued May 2024)
+#          Mainnet: only stale 2023 snapshots; get from node operators or sync from genesis
+#          Sepolia: no snapshots; syncs from genesis
+#          To use an operator snapshot: override with --init.url=<snapshot-url>
+# Full:    --init.latest=pruned (auto-downloads pruned snapshot)
+# Classic: snapshots available at https://snapshot-explorer.arbitrum.io/
+# -----------------------------------------------------------------------------
+arbitrum_snapshot_url: "https://snapshot.arbitrum.io/"
+
+# -----------------------------------------------------------------------------
+# Nitro: Full node cache settings
+# -----------------------------------------------------------------------------
+arbitrum_trie_clean_cache: 1200
+arbitrum_trie_dirty_cache: 2048
+arbitrum_snapshot_cache: 800
+arbitrum_block_count: 4096
+arbitrum_database_cache: 8192
+arbitrum_tx_fee_cap: 10000000000
+
+# -----------------------------------------------------------------------------
+# Nitro: Classic redirect (mainnet archive only)
+# Set as a host variable via Terraform (auto-wired to classic node IP).
+# Empty string disables the classic-redirect flag.
+# -----------------------------------------------------------------------------
+arbitrum_classic_redirect_url: ""
+arbitrum_classic_redirect_timeout: "500s"
+
+# -----------------------------------------------------------------------------
+# Classic node flags (execution_client == 'classic' only)
+# -----------------------------------------------------------------------------
+arbitrum_classic_cache_timed_expire: "30m"
+arbitrum_classic_checkpoint_gas_frequency: 156250000
+arbitrum_classic_message_process_count: 100
+arbitrum_classic_yield_instruction_count: 100000000
+arbitrum_classic_cache_lru_size: 2000
+arbitrum_classic_feed_input_timeout: "20s"
+arbitrum_classic_feed_output_ping: "30s"
+arbitrum_classic_feed_client_timeout: "30s"
+arbitrum_classic_feed_io_timeout: "10s"
+arbitrum_classic_feed_max_send_queue: 4096
+arbitrum_classic_log_idle_sleep: "200ms"
+
+# -----------------------------------------------------------------------------
+# Secrets (resolved from vault.yml at runtime)
+# Create vault: ansible-vault create group_vars/arbitrum/vault.yml
+# Required keys: vault_arbitrum_parent_chain_url, vault_arbitrum_beacon_url
+# -----------------------------------------------------------------------------
+arbitrum_parent_chain_url: "{{ vault_arbitrum_parent_chain_url }}"
+arbitrum_beacon_url: "{{ vault_arbitrum_beacon_url }}"

@@ -1,0 +1,99 @@
+# -----------------------------------------------------------------------------
+# Arbitrum Nodes - Production (Mainnet AWS)
+# -----------------------------------------------------------------------------
+# Mainnet archive requires BOTH the classic node and the nitro archive node.
+# The classic node handles pre-Nitro history (genesis to ~block 22,207,817).
+# The nitro archive node handles post-Nitro history and redirects classic-era
+# queries automatically to the classic node (Terraform auto-wires the IP).
+#
+# Usage:
+#   terraform plan -var-file=nodes.tfvars
+#   terraform apply -var-file=nodes.tfvars
+#
+# Deploy specific node:
+#   terraform apply -var-file=nodes.tfvars -target='module.compute["classic"]'
+#   terraform apply -var-file=nodes.tfvars -target='module.compute["archive"]'
+#   terraform apply -var-file=nodes.tfvars -target='module.compute["full"]'
+#
+# Node naming: {region}-{chain}-{network}-{node_key}
+# Example: us-east-1-arbitrum-mainnet-archive
+#
+# Deployment: Docker-based (Ansible playbooks/arbitrum.yml)
+#
+# Classic snapshots: available at https://snapshot-explorer.arbitrum.io/
+# Nitro archive snapshots: discontinued May 2024 (only stale 2023 snapshots remain).
+#   Sync from genesis or obtain a recent copy from a node operator (takes weeks).
+# Full node snapshot: auto-downloaded from snapshot.arbitrum.io
+# -----------------------------------------------------------------------------
+
+nodes = {
+  # ---------------------------------------------------------------------------
+  # Classic Archive (~700 GB) - Pre-Nitro History
+  # ---------------------------------------------------------------------------
+  # IMPORTANT: Uses FROZEN image offchainlabs/arb-node:v1.4.5-e97c1a4
+  # Handles blocks from genesis to ~22,207,817 (before Nitro upgrade).
+  # The nitro archive node redirects classic-era RPC queries to this node.
+  # Sync: classic snapshots at https://snapshot-explorer.arbitrum.io/ (use these).
+  #
+  # classic = {
+  #   role             = "arbitrum"
+  #   node_type        = "archive"
+  #   execution_client = "classic"
+  #   consensus_client = "classic"
+  #
+  #   instance_type          = "m7i.xlarge" # 4 vCPU, 16 GB RAM
+  #   root_volume_size_gb    = 100
+  #   data_volume_size_gb    = 2000  # ~700 GB current + growth headroom
+  #   data_volume_iops       = 6000
+  #   data_volume_throughput = 250
+  #   associate_eip          = true
+  #   # domain               = "classic.rpc.arb.example.com"
+  # }
+
+  # ---------------------------------------------------------------------------
+  # Nitro Archive (~37 TB) - Post-Nitro History
+  # ---------------------------------------------------------------------------
+  # Handles blocks from ~22,207,817 to present.
+  # Redirects classic-era queries to the classic node (auto-wired by Terraform).
+  # Sync: --init.latest=archive (snapshots discontinued May 2024, falls back to genesis).
+  #
+  # archive = {
+  #   role             = "arbitrum"
+  #   node_type        = "archive"
+  #   execution_client = "nitro"
+  #   consensus_client = "nitro"
+  #
+  #   instance_type          = "m7i.8xlarge" # 32 vCPU, 128 GB RAM
+  #   root_volume_size_gb    = 100
+  #   data_volume_size_gb    = 50000  # ~37 TB current + growth headroom
+  #   data_volume_iops       = 16000
+  #   data_volume_throughput = 1000
+  #   associate_eip          = true
+  #   # domain               = "archive.rpc.arb.example.com"
+  #
+  #   # If the classic node is external (not in this stack), set this INSIDE this block:
+  #   # classic_redirect_url = "http://<classic-node-ip>:8547"
+  # }
+
+  # ---------------------------------------------------------------------------
+  # Nitro Full (~2.1 TB) - Pruned Node
+  # ---------------------------------------------------------------------------
+  # Pruned node with snapshot init (auto-downloaded from snapshot.arbitrum.io).
+  # Suitable for RPC endpoints that don't need full historical trace data.
+  # Sync time: hours (snapshot download + apply).
+  #
+  # full = {
+  #   role             = "arbitrum"
+  #   node_type        = "full"
+  #   execution_client = "nitro"
+  #   consensus_client = "nitro"
+  #
+  #   instance_type          = "m7i.2xlarge" # 8 vCPU, 32 GB RAM
+  #   root_volume_size_gb    = 100
+  #   data_volume_size_gb    = 5000  # ~2.1 TB current + growth headroom
+  #   data_volume_iops       = 6000
+  #   data_volume_throughput = 250
+  #   associate_eip          = true
+  #   # domain               = "full.rpc.arb.example.com"
+  # }
+}

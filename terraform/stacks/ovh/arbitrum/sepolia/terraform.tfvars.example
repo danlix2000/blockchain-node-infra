@@ -1,0 +1,45 @@
+# -----------------------------------------------------------------------------
+# Blockchain Infrastructure - Arbitrum Sepolia (OVH BM)
+# -----------------------------------------------------------------------------
+# Copy this file to terraform.tfvars and customize for your deployment.
+#
+# Instance naming: {site}-{chain}-{network}-{node_key}
+# Example: vin-arbitrum-sepolia-full
+# -----------------------------------------------------------------------------
+
+ssh_public_key = "ssh-ed25519 AAAA... your-key"
+chain          = "arbitrum"
+network        = "sepolia"
+platform       = "ovh"
+
+# -----------------------------------------------------------------------------
+# Resource Tags
+# -----------------------------------------------------------------------------
+
+tags = {
+  Environment = "staging"
+  ManagedBy   = "terraform"
+}
+
+# -----------------------------------------------------------------------------
+# DNS Configuration (Route 53) - Optional
+# -----------------------------------------------------------------------------
+# Creates A records for nodes with a domain. Requires AWS credentials (env vars).
+# route53_zone_id = "Z0123456789ABCDEFGHIJ"
+
+# -----------------------------------------------------------------------------
+# Node Configuration
+# -----------------------------------------------------------------------------
+# All nodes are defined in nodes.tfvars (single source of truth).
+#
+# Deploy all nodes:
+#   terraform apply -var-file=nodes.tfvars
+#
+# Deploy specific node (use -target):
+#   terraform apply -var-file=nodes.tfvars -target='module.compute["full"]'
+#   terraform apply -var-file=nodes.tfvars -target='module.compute["archive"]'
+#
+# Configure specific node (use --limit):
+#   ansible-playbook -i inventory/arbitrum_sepolia_ovh_terraform_state.yml playbooks/arbitrum.yml --limit node_full
+#   ansible-playbook -i inventory/arbitrum_sepolia_ovh_terraform_state.yml playbooks/arbitrum.yml --limit node_archive
+# -----------------------------------------------------------------------------

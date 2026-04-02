@@ -1,0 +1,49 @@
+# -----------------------------------------------------------------------------
+# Arbitrum Nodes - Sepolia Testnet (AWS)
+# -----------------------------------------------------------------------------
+# Sepolia is Nitro-only (no classic node needed).
+# Archive sync: --init.latest=archive (snapshots discontinued May 2024, falls back to genesis).
+# Full sync: auto-downloaded from snapshot.arbitrum.io
+# -----------------------------------------------------------------------------
+
+nodes = {
+  # ---------------------------------------------------------------------------
+  # Nitro Archive (~20 TB)
+  # ---------------------------------------------------------------------------
+  # Sync: --init.latest=archive (snapshots discontinued May 2024, falls back to genesis).
+  #
+  # archive = {
+  #   role             = "arbitrum"
+  #   node_type        = "archive"
+  #   execution_client = "nitro"
+  #   consensus_client = "nitro"
+  #
+  #   instance_type          = "m7i.4xlarge" # 16 vCPU, 64 GB RAM
+  #   root_volume_size_gb    = 100
+  #   data_volume_size_gb    = 25000  # ~20 TB current + growth headroom
+  #   data_volume_iops       = 10000
+  #   data_volume_throughput = 500
+  #   associate_eip          = true
+  #   # domain               = "archive.rpc.arb-sepolia.example.com"
+  # }
+
+  # ---------------------------------------------------------------------------
+  # Nitro Full (~1.7 TB)
+  # ---------------------------------------------------------------------------
+  # Pruned node with snapshot init (auto-downloaded).
+  #
+  # full = {
+  #   role             = "arbitrum"
+  #   node_type        = "full"
+  #   execution_client = "nitro"
+  #   consensus_client = "nitro"
+  #
+  #   instance_type          = "m7i.xlarge" # 4 vCPU, 16 GB RAM
+  #   root_volume_size_gb    = 100
+  #   data_volume_size_gb    = 3000  # ~1.7 TB current + growth headroom
+  #   data_volume_iops       = 6000
+  #   data_volume_throughput = 250
+  #   associate_eip          = true
+  #   # domain               = "full.rpc.arb-sepolia.example.com"
+  # }
+}

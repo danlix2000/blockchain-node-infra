@@ -1,0 +1,65 @@
+---
+# -----------------------------------------------------------------------------
+# Arbitrum Node Deployment Playbook
+# -----------------------------------------------------------------------------
+# Deploys and configures Arbitrum nodes via Docker Compose.
+#
+# Node types (set via inventory):
+#   - classic -> Classic archive (pre-Nitro history, FROZEN image, mainnet only)
+#   - full    -> Nitro full node (--init.latest=pruned, auto-downloads snapshot)
+#   - archive -> Nitro archive (--init.latest=archive, attempts snapshot then falls back to genesis)
+#
+# Mainnet archive requires BOTH a classic node and a nitro archive node on
+# separate hosts. Terraform auto-wires the classic redirect URL.
+#
+# Usage:
+#   ansible-playbook -i inventory/arbitrum_mainnet_aws_terraform_state.yml playbooks/arbitrum.yml
+#   ansible-playbook -i inventory/arbitrum_sepolia_aws_terraform_state.yml playbooks/arbitrum.yml
+#
+# Tags:
+#   - common:   System setup, Docker installation
+#   - arbitrum: Arbitrum node deployment
+#   - haproxy:  HAProxy reverse proxy (TLS + API key auth)
+# -----------------------------------------------------------------------------
+
+- name: Configure Arbitrum nodes
+  hosts: arbitrum
+  become: true
+  gather_facts: true
+
+  pre_tasks:
+    - name: Display deployment info
+      ansible.builtin.debug:
+        msg: |
+          Deploying Arbitrum {{ node_type | default('archive') }} node
+          - Host:    {{ inventory_hostname }}
+          - Client:  {{ execution_client | default('nitro') }}
+          - Version: {{ arbitrum_nitro_version if execution_client | default('nitro') == 'nitro' else arbitrum_classic_version + ' FROZEN' }}
+          - Network: {{ arbitrum_network | default('mainnet') }}
+          - Data device: {{ data_device | default('Not set') }}
+          - Data mount:  {{ data_mount_point | default('/data') }}
+
+  roles:
+    - role: common
+      tags: [common]
+
+    - role: arbitrum
+      tags: [arbitrum]
+
+    - role: haproxy
+      tags: [haproxy]
+      when: haproxy_enabled | default(false) | bool
+
+  post_tasks:
+    - name: Display completion message
+      ansible.builtin.debug:
+        msg: |
+          Arbitrum {{ node_type | default('archive') }} node ({{ execution_client | default('nitro') }}) deployment complete!
+
+          Check status:
+            systemctl status arbitrum
+            docker compose -f {{ docker_compose_dir }}/docker-compose.yml ps
+            docker compose -f {{ docker_compose_dir }}/docker-compose.yml logs -f
+
+          RPC endpoint (localhost only):
+            HTTP/WS: http://127.0.0.1:{{ ports.http_rpc }}

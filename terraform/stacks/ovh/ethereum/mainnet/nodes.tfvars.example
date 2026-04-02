@@ -1,0 +1,115 @@
+# -----------------------------------------------------------------------------
+# Ethereum Nodes - Production (Mainnet) - OVH Bare Metal
+# -----------------------------------------------------------------------------
+# Single source of truth for all Mainnet nodes on OVH.
+# Copy to nodes.tfvars and customize for your deployment.
+#
+# Workflow:
+#   1. Order servers on OVH console (Bare Metal Cloud > Dedicated Servers)
+#   2. Note service name (nsXXXXXXX.ip-XX-XX-XX.net) from dashboard
+#   3. terraform apply -var-file=nodes.tfvars   (installs OS, sets hostname + SSH key)
+#   4. Set skip_reinstall = true, then terraform apply again (prevents accidental re-wipe)
+#   5. ansible-playbook -i inventory/ethereum_mainnet_ovh_terraform_state.yml playbooks/raid.yml
+#   6. ansible-playbook -i inventory/ethereum_mainnet_ovh_terraform_state.yml playbooks/ethereum.yml
+#
+# Node naming: {site}-{chain}-{network}-{node_key}
+# Example: lim-ethereum-mainnet-full
+#
+# OVH Datacentres (use as site code):
+#   GRA (Gravelines, France), SBG (Strasbourg, France), RBX (Roubaix, France),
+#   LIM (Limburg, Germany), WAW (Warsaw, Poland), BHS (Beauharnois, Canada),
+#   SYD (Sydney, Australia), SGP (Singapore)
+#
+# Deployment types:
+#   role = "ethereum" -> Docker-based (Ansible playbooks/ethereum.yml)
+#   role = "erigon"   -> Binary build (Ansible playbooks/erigon.yml)
+#
+# Client selection (inferred from node_type or set explicitly):
+#   - node_type = "full"    -> Geth + Prysm (Docker)
+#   - node_type = "archive" -> Reth + Lighthouse (Docker)
+#   - role = "erigon"       -> Erigon (binary, built-in Caplin CL)
+#
+# OVH Server Models:
+#   scale-a1  - 2x960GB OS + 4x3.84TB NVMe data
+#   scale-a2  - 2x1.92TB NVMe
+#   scale-a3  - 2x1.92TB NVMe (similar to a2)
+#   scale-a4  - 2x1.92TB NVMe (similar to a2/a3)
+#   adv-1     - Single NVMe
+#   adv-2     - 2x960GB NVMe
+#   adv-4     - 4x1.92TB NVMe
+#
+# OS install: skip_reinstall = false triggers OS reinstallation via OVH API
+# (DESTRUCTIVE - wipes server). Set true after first successful install.
+# -----------------------------------------------------------------------------
+
+ssh_public_key = "ssh-ed25519 AAAA... ansible-provisioning"
+
+nodes = {
+  # ---------------------------------------------------------------------------
+  # Full Node (Geth + Prysm) - Mainnet [Docker]
+  # ---------------------------------------------------------------------------
+  # full = {
+  #   role             = "ethereum"
+  #   node_type        = "full"
+  #   execution_client = "geth"
+  #   consensus_client = "prysm"
+  #
+  #   service_name   = "nsXXXXXXX.ip-XX-XX-XX.us"
+  #   server_model   = "scale-a3"
+  #   site           = "LIM"
+  #   skip_reinstall = false    # Set true after first successful install
+  #   data_device    = "/dev/md127"
+  #   # domain       = "full.rpc.eth.example.com"  # Route 53 A record + HAProxy TLS (requires route53_zone_id)
+  # }
+
+  # ---------------------------------------------------------------------------
+  # Archive Node (Reth + Lighthouse) - Mainnet [Docker]
+  # ---------------------------------------------------------------------------
+  # archive = {
+  #   role             = "ethereum"
+  #   node_type        = "archive"
+  #   execution_client = "reth"
+  #   consensus_client = "lighthouse"
+  #
+  #   service_name   = "nsXXXXXXX.ip-XX-XX-XX.us"
+  #   server_model   = "scale-a3"
+  #   site           = "LIM"
+  #   skip_reinstall = false    # Set true after first successful install
+  #   data_device    = "/dev/md127"
+  #   # domain       = "full.rpc.eth.example.com"  # Route 53 A record + HAProxy TLS (requires route53_zone_id)
+  # }
+
+  # ---------------------------------------------------------------------------
+  # Erigon Full Node - Mainnet [Binary Build]
+  # ---------------------------------------------------------------------------
+  # erigon-full = {
+  #   role             = "erigon"
+  #   node_type        = "full"
+  #   execution_client = "erigon"
+  #   consensus_client = "caplin"
+  #
+  #   service_name   = "nsXXXXXXX.ip-XX-XX-XX.us"
+  #   server_model   = "scale-a3"
+  #   site           = "LIM"
+  #   skip_reinstall = false    # Set true after first successful install
+  #   data_device    = "/dev/md127"
+  #   # domain       = "full.rpc.eth.example.com"  # Route 53 A record + HAProxy TLS (requires route53_zone_id)
+  # }
+
+  # ---------------------------------------------------------------------------
+  # Erigon Archive Node - Mainnet [Binary Build]
+  # ---------------------------------------------------------------------------
+  # erigon-arch = {
+  #   role             = "erigon"
+  #   node_type        = "archive"
+  #   execution_client = "erigon"
+  #   consensus_client = "caplin"
+  #
+  #   service_name   = "nsXXXXXXX.ip-XX-XX-XX.us"
+  #   server_model   = "scale-a3"
+  #   site           = "LIM"
+  #   skip_reinstall = false    # Set true after first successful install
+  #   data_device    = "/dev/md127"
+  #   # domain       = "full.rpc.eth.example.com"  # Route 53 A record + HAProxy TLS (requires route53_zone_id)
+  # }
+}

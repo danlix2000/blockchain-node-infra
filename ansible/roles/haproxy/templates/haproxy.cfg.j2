@@ -1,0 +1,155 @@
+# =============================================================================
+# HAProxy Configuration
+# =============================================================================
+# Managed by Ansible - do not edit manually.
+#
+# TLS termination + API key auth + WebSocket routing for blockchain RPC.
+#
+# Backend modes:
+#   - Single-node: backends point to localhost (haproxy_backend_group empty)
+#   - Multi-backend (HA): backends discovered from Ansible inventory group
+# =============================================================================
+
+global
+    maxconn {{ haproxy_maxconn }}
+    log /dev/log local0
+    user haproxy
+    group haproxy
+    daemon
+    stats socket /run/haproxy/admin.sock user haproxy group haproxy mode 660 level admin
+    # TLS hardening: enforce minimum version and strong ciphers.
+    # TLSv1.2 minimum keeps Route 53 health checks working on port 443
+    # (Route 53 does not support TLSv1.3). Cipher list covers ECDHE+AESGCM/CHACHA
+    # for TLS 1.2 and all recommended TLS 1.3 suites.
+    ssl-default-bind-options ssl-min-ver {{ haproxy_tls_min_ver }} no-tls-tickets
+    ssl-default-bind-ciphers {{ haproxy_tls_ciphers }}
+    ssl-default-bind-ciphersuites {{ haproxy_tls_ciphersuites }}
+
+defaults
+    timeout connect {{ haproxy_timeout_connect }}
+    timeout client {{ haproxy_timeout_client }}
+    timeout server {{ haproxy_timeout_server }}
+    timeout tunnel {{ haproxy_timeout_tunnel }}
+    timeout http-request {{ haproxy_timeout_http_request }}
+    timeout queue {{ haproxy_timeout_queue }}
+    timeout tarpit 60s
+    default-server rise 3 slowstart 30s
+    default-server inter 5s fall 3
+    option forwardfor
+    log global
+    mode http
+    option httplog
+    maxconn {{ haproxy_maxconn }}
+
+# -----------------------------------------------------------------------------
+# HTTP Frontend - Redirect to HTTPS
+# -----------------------------------------------------------------------------
+frontend http_listener
+    bind *:80 name http
+    http-request redirect scheme https code 301
+
+# -----------------------------------------------------------------------------
+# HTTPS Frontend - TLS termination + API key auth
+# -----------------------------------------------------------------------------
+frontend https_listener
+    bind *:443 ssl crt {{ haproxy_ssl_cert_path }}
+    option httpslog
+
+{% if haproxy_health_endpoint | bool %}
+    # Health endpoint for Route 53 health checks (no API key required)
+    acl is_health_check path /health
+    monitor-uri /health
+    monitor fail if { nbsrv(rpc) lt 1 }
+{% endif %}
+
+{% if haproxy_api_key | default('') != '' %}
+    # API key validation (file-based lookup)
+    acl valid_api_key hdr(X-API-Key) -i -f {{ haproxy_api_keys_dir }}/{{ haproxy_api_keys_file }}
+    acl valid_api_key_url urlp(apikey) -i -f {{ haproxy_api_keys_dir }}/{{ haproxy_api_keys_file }}
+{% if haproxy_health_endpoint | bool %}
+    http-request deny deny_status 403 if !valid_api_key !valid_api_key_url !is_health_check
+{% else %}
+    http-request deny deny_status 403 if !valid_api_key !valid_api_key_url
+{% endif %}
+{% endif %}
+
+{% if haproxy_backend_ws_enabled | bool %}
+    # WebSocket upgrade detection
+    acl hdr_connection_upgrade hdr(Connection) -i upgrade
+    acl hdr_upgrade_websocket hdr(Upgrade)     -i websocket
+    use_backend ws if hdr_connection_upgrade hdr_upgrade_websocket
+{% endif %}
+
+    default_backend rpc
+
+# -----------------------------------------------------------------------------
+# RPC Backend
+# -----------------------------------------------------------------------------
+{% set _backends = groups[haproxy_backend_group] | default([]) if haproxy_backend_group | default('') != '' else [] %}
+backend rpc
+    balance leastconn
+    retries 1
+{% if _backends | length > 0 %}
+    option httpchk
+    # http-check connect opens a fresh connection on the backend port before each
+    # check. http-check send without ver HTTP/1.1 defaults to HTTP/1.0, which
+    # closes the connection after the response automatically - no keep-alive hang.
+    http-check connect port {{ haproxy_backend_http_port }}
+    http-check send meth POST uri {{ haproxy_health_check_uri }} hdr Content-Type application/json body "{\"jsonrpc\":\"2.0\",\"method\":\"eth_syncing\",\"params\":[],\"id\":1}"
+    http-check expect status 200
+{% for host in _backends %}
+    server {{ host }} {{ hostvars[host].private_ip }}:{{ haproxy_backend_http_port }} check inter 5s fall 3 rise 2
+{% endfor %}
+{% else %}
+    server rpc-node 127.0.0.1:{{ haproxy_backend_http_port }}
+{% endif %}
+
+{% if haproxy_backend_ws_enabled | bool %}
+# -----------------------------------------------------------------------------
+# WebSocket Backend
+# -----------------------------------------------------------------------------
+backend ws
+    balance leastconn
+    timeout server {{ haproxy_ws_timeout_server }}
+    timeout client {{ haproxy_ws_timeout_client }}
+    timeout tunnel {{ haproxy_ws_timeout_tunnel }}
+    retries 1
+{% if _backends | length > 0 %}
+{% for host in _backends %}
+    server {{ host }}-ws {{ hostvars[host].private_ip }}:{{ haproxy_backend_ws_port }} check inter 5s fall 3 rise 2
+{% endfor %}
+{% else %}
+    server ws-node 127.0.0.1:{{ haproxy_backend_ws_port }}
+{% endif %}
+{% endif %}
+
+# -----------------------------------------------------------------------------
+# Fallback Backend
+# -----------------------------------------------------------------------------
+backend not_found
+    mode http
+    http-response return status 404 content-type text/plain string "404 Not Found" hdr Cache-Control no-cache
+
+{% if haproxy_stats_enabled | bool %}
+# -----------------------------------------------------------------------------
+# Stats Page (localhost only by default)
+# -----------------------------------------------------------------------------
+frontend stats
+    bind {{ haproxy_stats_bind }}:{{ haproxy_stats_port }}
+    stats enable
+    stats uri {{ haproxy_stats_uri }}
+    stats refresh 10s
+{% if haproxy_stats_username | default('') != '' and haproxy_stats_password | default('') != '' %}
+    stats auth {{ haproxy_stats_username }}:{{ haproxy_stats_password }}
+{% endif %}
+{% endif %}
+
+{% if haproxy_metrics_enabled | bool %}
+# -----------------------------------------------------------------------------
+# Prometheus Metrics Exporter
+# -----------------------------------------------------------------------------
+frontend prometheus
+    bind {{ haproxy_metrics_bind }}:{{ haproxy_metrics_port }}
+    http-request use-service prometheus-exporter
+    no log
+{% endif %}

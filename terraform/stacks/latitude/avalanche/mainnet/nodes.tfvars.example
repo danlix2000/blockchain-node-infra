@@ -1,0 +1,69 @@
+# -----------------------------------------------------------------------------
+# Avalanche Nodes - Production (Mainnet) - Latitude.sh Bare Metal
+# -----------------------------------------------------------------------------
+# Single source of truth for all Avalanche Mainnet nodes on Latitude.sh.
+# Copy to nodes.tfvars and customize for your deployment.
+#
+# Workflow:
+#   1. Order servers on Latitude.sh dashboard (select plan, site, OS - no RAID)
+#   2. Rename hostname in Latitude console to match naming convention
+#   3. Copy each server's ID (sv_xxx) from dashboard into latitude_id below
+#   4. terraform plan -var-file=nodes.tfvars   (verify import plan)
+#   5. terraform apply -var-file=nodes.tfvars  (import servers + create inventory)
+#
+# Deploying specific nodes (use -target):
+#   terraform apply -var-file=nodes.tfvars -target='module.compute["full"]'
+#   terraform apply -var-file=nodes.tfvars -target='module.compute["archive"]'
+#
+# Configuring specific nodes (use --limit):
+#   ansible-playbook -i inventory/avalanche_mainnet_latitude_terraform_state.yml playbooks/avalanche.yml --limit node_full
+#   ansible-playbook -i inventory/avalanche_mainnet_latitude_terraform_state.yml playbooks/avalanche.yml --limit node_archive
+#
+# Node naming: {site}-{chain}-{network}-{node_key}
+# Example: chi-avalanche-mainnet-archive
+#
+# Client: AvalancheGo (integrated execution + consensus)
+# DB type (pebbledb default) can be overridden in Ansible group_vars.
+# -----------------------------------------------------------------------------
+
+nodes = {
+  # ---------------------------------------------------------------------------
+  # Full Node - Mainnet [Docker]
+  # ---------------------------------------------------------------------------
+  # Disk: ~500GB current with state-sync (grows over time)
+  #
+  # full = {
+  #   role             = "avalanche"
+  #   node_type        = "full"
+  #   execution_client = "avalanchego"
+  #   consensus_client = "avalanchego"
+  #
+  #   latitude_id    = "sv_xxxxxxxxxxxx"
+  #   latitude_label = "XXXXXXXXXX"
+  #   plan           = "rs4-metal-large"
+  #   site           = "CHI"
+  #   billing        = "hourly"
+  #   data_device    = "/dev/md127"
+  #   # domain       = "full.rpc.avax.example.com"  # Route 53 A record + HAProxy TLS (requires route53_zone_id)
+  # }
+
+  # ---------------------------------------------------------------------------
+  # Archive Node - Mainnet [Docker]
+  # ---------------------------------------------------------------------------
+  # Disk: ~13.5TB+ (as of 2026, growing steadily)
+  #
+  # archive = {
+  #   role             = "avalanche"
+  #   node_type        = "archive"
+  #   execution_client = "avalanchego"
+  #   consensus_client = "avalanchego"
+  #
+  #   latitude_id    = "sv_xxxxxxxxxxxx"
+  #   latitude_label = "XXXXXXXXXX"
+  #   plan           = "rs4-metal-xlarge"
+  #   site           = "CHI"
+  #   billing        = "hourly"
+  #   data_device    = "/dev/md127"
+  #   # domain       = "full.rpc.avax.example.com"  # Route 53 A record + HAProxy TLS (requires route53_zone_id)
+  # }
+}

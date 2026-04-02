@@ -1,0 +1,76 @@
+# =============================================================================
+# HA Multi-Region Avalanche Mainnet Configuration
+# =============================================================================
+# Single file configures all regions. One `terraform apply` deploys everything.
+#
+# Usage:
+#   cp terraform.tfvars.example terraform.tfvars
+#   # Edit values below
+#   terraform init && terraform apply
+#
+# AvalancheGo runs as a single process handling both execution and consensus.
+# P2P staking port 9651 must be reachable for peer communication.
+# C-chain JSON-RPC endpoint: https://<domain>/ext/bc/C/rpc
+# =============================================================================
+
+project_name = "avax-ha"         # Must be unique per AWS account (used in IAM role names)
+chain        = "avalanche"
+network      = "mainnet"
+
+# DNS - Route 53 latency routing + HAProxy TLS cert domain
+# 1. Create a Route 53 hosted zone for your domain (e.g., example.com)
+# 2. Find zone ID: aws route53 list-hosted-zones --query 'HostedZones[*].[Name,Id]' --output table
+# 3. Set domain to your RPC subdomain (must be within the hosted zone)
+# Terraform creates latency-based A records + health checks automatically.
+domain          = "rpc.avax.example.com"
+route53_zone_id = "Z0123456789ABCDEF"
+
+regions = {
+  # -------------------------------------------------------------------------
+  # US East (N. Virginia)
+  # -------------------------------------------------------------------------
+  "us-east-1" = {
+    vpc_cidr     = "10.120.0.0/16"
+    subnet_cidrs = ["10.120.0.0/24", "10.120.1.0/24"]
+    azs          = ["us-east-1a", "us-east-1b"]
+    key_name             = "my-key-us-east"
+    ssh_private_key_file = "~/.ssh/my-key-us-east.pem"
+
+    allowed_ssh_cidrs = ["YOUR_VPN_IP/32"]
+
+    # Backend AvalancheGo nodes (auto round-robin across AZs)
+    node_count               = 2
+    node_type                = "full"       # "full" only (archive not applicable)
+    node_instance_type       = "m7i.2xlarge"
+    node_root_volume_size_gb = 50
+    node_data_volume_size_gb = 2000         # ~1.5 TB and growing
+
+    # HAProxy load balancers (auto round-robin across AZs)
+    haproxy_count               = 2
+    haproxy_instance_type       = "c6i.large"
+    haproxy_root_volume_size_gb = 30
+  }
+
+  # -------------------------------------------------------------------------
+  # EU West (Ireland)
+  # -------------------------------------------------------------------------
+  "eu-west-1" = {
+    vpc_cidr     = "10.121.0.0/16"
+    subnet_cidrs = ["10.121.0.0/24", "10.121.1.0/24"]
+    azs          = ["eu-west-1a", "eu-west-1b"]
+    key_name             = "my-key-eu-west"
+    ssh_private_key_file = "~/.ssh/my-key-eu-west.pem"
+
+    allowed_ssh_cidrs = ["YOUR_VPN_IP/32"]
+
+    node_count               = 2
+    node_type                = "full"
+    node_instance_type       = "m7i.2xlarge"
+    node_root_volume_size_gb = 50
+    node_data_volume_size_gb = 2000
+
+    haproxy_count               = 2
+    haproxy_instance_type       = "c6i.large"
+    haproxy_root_volume_size_gb = 30
+  }
+}

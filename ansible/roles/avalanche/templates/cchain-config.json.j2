@@ -1,0 +1,5 @@
+{
+    "state-sync-enabled": {{ (node_type == 'full') | lower }},
+    "pruning-enabled": {{ (node_type == 'full') | lower }},
+    "eth-apis": {{ avalanche_cchain_eth_apis | to_json }}
+}

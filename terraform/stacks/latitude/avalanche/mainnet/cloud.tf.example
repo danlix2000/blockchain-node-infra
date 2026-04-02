@@ -1,0 +1,13 @@
+# =============================================================================
+# HCP Terraform (Terraform Cloud) Backend Configuration
+# =============================================================================
+
+terraform {
+  cloud {
+    organization = "your-organization"
+
+    workspaces {
+      name = "latitude-avalanche-mainnet"
+    }
+  }
+}

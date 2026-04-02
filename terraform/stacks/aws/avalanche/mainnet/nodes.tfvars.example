@@ -1,0 +1,83 @@
+# -----------------------------------------------------------------------------
+# Avalanche Nodes - Production (Mainnet)
+# -----------------------------------------------------------------------------
+# Single source of truth for all Avalanche Mainnet nodes in this environment.
+# Copy to nodes.tfvars and customize for your deployment.
+#
+# Usage:
+#   terraform plan -var-file=nodes.tfvars
+#   terraform apply -var-file=nodes.tfvars
+#
+# Deploying specific nodes (use -target):
+#   terraform apply -var-file=nodes.tfvars -target='module.compute["full"]'
+#   terraform apply -var-file=nodes.tfvars -target='module.compute["archive"]'
+#
+# Configuring specific nodes (use --limit):
+#   ansible-playbook -i inventory/avalanche_mainnet_aws_terraform_state.yml playbooks/avalanche.yml --limit node_full
+#   ansible-playbook -i inventory/avalanche_mainnet_aws_terraform_state.yml playbooks/avalanche.yml --limit node_archive
+#
+# Node naming: {region}-{chain}-{network}-{node_key}
+# Example: us-east-1-avalanche-mainnet-archive
+#
+# Deployment: Docker-based (Ansible playbooks/avalanche.yml)
+# Client: AvalancheGo (integrated execution + consensus)
+#
+# Node types:
+#   - node_type = "full"    -> Pruning enabled, state-sync, no indexing
+#   - node_type = "archive" -> No pruning, indexing enabled, full history
+#
+# DB type (pebbledb default) can be overridden in Ansible group_vars
+# if restoring from a snapshot that uses a different DB engine.
+# -----------------------------------------------------------------------------
+
+nodes = {
+  # ---------------------------------------------------------------------------
+  # Full Node - Mainnet [Docker]
+  # ---------------------------------------------------------------------------
+  # Recommended for: RPC endpoints, general use
+  # Disk: ~500GB current with state-sync (grows over time)
+  # Sync time: ~2-3 days with state sync
+  #
+  # Playbook: ansible-playbook playbooks/avalanche.yml --limit node_full
+  # Upgrade:  Change avalanchego_version in group_vars/avalanche/main.yml, re-run playbook
+  #
+  # full = {
+  #   role             = "avalanche"
+  #   node_type        = "full"
+  #   execution_client = "avalanchego"
+  #   consensus_client = "avalanchego"
+  #
+  #   instance_type          = "m7i.2xlarge" # 8 vCPU, 32GB RAM
+  #   root_volume_size_gb    = 100
+  #   data_volume_size_gb    = 2000 # ~500GB current + growth headroom
+  #   data_volume_iops       = 6000
+  #   data_volume_throughput = 250
+  #   associate_eip          = true
+  #   # domain               = "full.rpc.avax.example.com"  # Route 53 A record + HAProxy TLS (requires route53_zone_id)
+  # }
+
+  # ---------------------------------------------------------------------------
+  # Archive Node - Mainnet [Docker]
+  # ---------------------------------------------------------------------------
+  # Recommended for: Historical queries, indexing, trace APIs, block explorers
+  # Disk: ~13.5TB+ (as of 2026, growing steadily)
+  # Sync time: Full resync from genesis (no state-sync for archive)
+  #
+  # Playbook: ansible-playbook playbooks/avalanche.yml --limit node_archive
+  # Upgrade:  Change avalanchego_version in group_vars/avalanche/main.yml, re-run playbook
+  #
+  # archive = {
+  #   role             = "avalanche"
+  #   node_type        = "archive"
+  #   execution_client = "avalanchego"
+  #   consensus_client = "avalanchego"
+  #
+  #   instance_type          = "m7i.4xlarge" # 16 vCPU, 64GB RAM
+  #   root_volume_size_gb    = 100
+  #   data_volume_size_gb    = 16000 # ~13.5TB current usage + growth headroom
+  #   data_volume_iops       = 10000
+  #   data_volume_throughput = 500
+  #   associate_eip          = true
+  #   # domain               = "archive.rpc.avax.example.com"
+  # }
+}

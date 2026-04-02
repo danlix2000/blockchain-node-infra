@@ -1,0 +1,57 @@
+---
+# =============================================================================
+# Erigon Firewall Tasks (UFW)
+# =============================================================================
+# Opens public P2P ports. Private ports (RPC, Engine API, gRPC) remain
+# localhost-only and are NOT opened in the firewall.
+# =============================================================================
+
+- name: Validate trusted IPs are configured (not placeholder)
+  vars:
+    _fw_ips: >-
+      {{ erigon_firewall_allowed_ips | default([]) or firewall_allowed_ips }}
+    _doc_ip_re: '(203\.0\.113\.|198\.51\.100\.|192\.0\.2\.)'
+  ansible.builtin.assert:
+    that:
+      - _fw_ips | length > 0
+      - _fw_ips | map(attribute='ip') | select('search', 'YOUR_') | list | length == 0
+      - _fw_ips | map(attribute='ip') | select('match', _doc_ip_re) | list | length == 0
+    fail_msg: >-
+      firewall_allowed_ips contains placeholder values (YOUR_VPN_IP or RFC 5737
+      documentation IPs). Replace with real IPs in group_vars before deploying.
+      Without valid IPs, UFW will block all access including SSH.
+
+- name: Install UFW
+  ansible.builtin.apt:
+    name: ufw
+    state: present
+
+- name: Set UFW default deny incoming
+  community.general.ufw:
+    direction: incoming
+    default: deny
+
+- name: Set UFW default allow outgoing
+  community.general.ufw:
+    direction: outgoing
+    default: allow
+
+- name: Allow all traffic from trusted IPs (SSH, RPC, monitoring)
+  community.general.ufw:
+    rule: allow
+    from_ip: "{{ item.ip }}"
+    comment: "{{ item.comment }}"
+  loop: "{{ erigon_firewall_allowed_ips | default([]) or firewall_allowed_ips }}"
+  when: (erigon_firewall_allowed_ips | default([]) or firewall_allowed_ips) | length > 0
+
+- name: Allow Erigon public ports
+  community.general.ufw:
+    rule: allow
+    port: "{{ item.port | string }}"
+    proto: "{{ item.proto }}"
+    comment: "Erigon {{ item.comment }}"
+  loop: "{{ erigon_firewall_public_ports }}"
+
+- name: Enable UFW
+  community.general.ufw:
+    state: enabled

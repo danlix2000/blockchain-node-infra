@@ -1,0 +1,68 @@
+# -----------------------------------------------------------------------------
+# Arbitrum Nodes - Sepolia Testnet - OVH Bare Metal
+# -----------------------------------------------------------------------------
+# Sepolia is Nitro-only (no classic node needed).
+# Archive sync: --init.latest=archive (snapshots discontinued May 2024, falls back to genesis).
+# Full sync: auto-downloaded from snapshot.arbitrum.io
+#
+# Workflow:
+#   1. Order servers on OVH console
+#   2. Note service name (nsXXXXXXX.ip-XX-XX-XX.net) from dashboard
+#   3. terraform apply -var-file=nodes.tfvars   (installs OS, sets hostname + SSH key)
+#   4. Set skip_reinstall = true, then terraform apply again (prevents accidental re-wipe)
+#   5. ansible-playbook -i inventory/arbitrum_sepolia_ovh_terraform_state.yml playbooks/raid.yml
+#   6. ansible-playbook -i inventory/arbitrum_sepolia_ovh_terraform_state.yml playbooks/arbitrum.yml
+#
+# OS install: skip_reinstall = false triggers OS reinstallation via OVH API
+# (DESTRUCTIVE - wipes server). Set true after first successful install.
+#
+# Node naming: {site}-{chain}-{network}-{node_key}
+# Example: lim-arbitrum-sepolia-archive
+#
+# OVH Datacentres (use as site code):
+#   GRA (Gravelines, France), SBG (Strasbourg, France), RBX (Roubaix, France),
+#   LIM (Limburg, Germany), WAW (Warsaw, Poland), BHS (Beauharnois, Canada),
+#   SYD (Sydney, Australia), SGP (Singapore)
+# -----------------------------------------------------------------------------
+
+ssh_public_key = "ssh-ed25519 AAAA... ansible-provisioning"
+
+nodes = {
+  # ---------------------------------------------------------------------------
+  # Nitro Archive (~20 TB)
+  # ---------------------------------------------------------------------------
+  # Sync: --init.latest=archive (snapshots discontinued May 2024, falls back to genesis).
+  #
+  # archive = {
+  #   role             = "arbitrum"
+  #   node_type        = "archive"
+  #   execution_client = "nitro"
+  #   consensus_client = "nitro"
+  #
+  #   service_name   = "nsXXXXXXX.ip-XX-XX-XX.us"
+  #   server_model   = "scale-a3"
+  #   site           = "LIM"
+  #   skip_reinstall = false    # Set true after first successful install
+  #   data_device    = "/dev/md127"
+  #   # domain       = "full.rpc.arb-sepolia.example.com"  # Route 53 A record + HAProxy TLS (requires route53_zone_id)
+  # }
+
+  # ---------------------------------------------------------------------------
+  # Nitro Full (~1.7 TB)
+  # ---------------------------------------------------------------------------
+  # Pruned node with snapshot init (auto-downloaded).
+  #
+  # full = {
+  #   role             = "arbitrum"
+  #   node_type        = "full"
+  #   execution_client = "nitro"
+  #   consensus_client = "nitro"
+  #
+  #   service_name   = "nsXXXXXXX.ip-XX-XX-XX.us"
+  #   server_model   = "adv-2"
+  #   site           = "LIM"
+  #   skip_reinstall = false    # Set true after first successful install
+  #   data_device    = "/dev/md127"
+  #   # domain       = "full.rpc.arb-sepolia.example.com"  # Route 53 A record + HAProxy TLS (requires route53_zone_id)
+  # }
+}
