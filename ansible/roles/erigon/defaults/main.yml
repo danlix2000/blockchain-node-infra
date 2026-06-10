@@ -7,7 +7,7 @@
 # =============================================================================
 
 # Version (git tag from https://github.com/erigontech/erigon/releases)
-erigon_version: "v3.3.7"
+erigon_version: "v3.4.3"
 go_version: "1.25.7"
 
 # Directories
