@@ -21,7 +21,7 @@ service_gid: 2001
 
 # Client versions
 # IMPORTANT: Classic version is FROZEN - do not update the classic image.
-arbitrum_nitro_version: "v3.9.5-66e42c4"
+arbitrum_nitro_version: "v3.10.2-db30ef0"
 arbitrum_classic_version: "v1.4.5-e97c1a4"
 
 # Docker images

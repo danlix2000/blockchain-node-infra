@@ -18,7 +18,7 @@ service_uid: 2002
 service_gid: 2002
 
 # Client version (pinned for reproducible deployments)
-avalanchego_version: "v1.14.1"
+avalanchego_version: "v1.14.2"
 
 # Docker image
 docker_images:

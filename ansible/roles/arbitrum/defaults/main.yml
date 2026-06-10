@@ -21,7 +21,7 @@ arbitrum_network: mainnet
 
 # Fallback versions (should be set in inventory/group_vars/arbitrum/main.yml)
 # IMPORTANT: Classic version is FROZEN - the arb-node image is no longer updated.
-arbitrum_nitro_version: "v3.9.5-66e42c4"
+arbitrum_nitro_version: "v3.10.2-db30ef0"
 arbitrum_classic_version: "v1.4.5-e97c1a4"
 
 # Fallback images

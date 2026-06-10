@@ -18,7 +18,7 @@ node_type: archive
 avalanche_network: mainnet
 
 # Fallback version (should be set in inventory/group_vars/avalanche/main.yml)
-avalanchego_version: "v1.14.1"
+avalanchego_version: "v1.14.2"
 
 # Fallback image
 docker_images:
