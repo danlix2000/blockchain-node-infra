@@ -72,5 +72,5 @@ optimism_firewall_allowed_ips: []
 optimism_firewall_public_ports:
   - { port: 30304, proto: "tcp", comment: "op-reth P2P" }
   - { port: 30304, proto: "udp", comment: "op-reth P2P" }
-  - { port: 9001,  proto: "tcp", comment: "op-node P2P" }
-  - { port: 9001,  proto: "udp", comment: "op-node P2P" }
+  - { port: 9001, proto: "tcp", comment: "op-node P2P" }
+  - { port: 9001, proto: "udp", comment: "op-node P2P" }
