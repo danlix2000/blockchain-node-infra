@@ -1,0 +1,10 @@
+---
+# -----------------------------------------------------------------------------
+# Optimism Role Handlers
+# -----------------------------------------------------------------------------
+
+- name: Restart optimism
+  ansible.builtin.systemd:
+    name: optimism
+    state: restarted
+    daemon_reload: true

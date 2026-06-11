@@ -1,0 +1,75 @@
+# -----------------------------------------------------------------------------
+# Blockchain Infrastructure - Optimism Mainnet
+# -----------------------------------------------------------------------------
+# Copy this file to terraform.tfvars and customize for your deployment.
+# Sensitive values should NOT be committed to version control.
+#
+# Instance naming: {region}-{chain}-{network}-{node_key}
+# Example: us-east-1-optimism-mainnet-full
+# -----------------------------------------------------------------------------
+
+aws_region   = "us-east-1"
+project_name = "op-mainnet"    # Must be unique per AWS account (used in IAM role names)
+chain        = "optimism"
+network      = "mainnet"
+platform     = "aws"
+
+# -----------------------------------------------------------------------------
+# Network Configuration
+# -----------------------------------------------------------------------------
+
+vpc_cidr           = "10.70.0.0/16"
+subnet_cidrs       = ["10.70.0.0/24"]
+azs                = ["us-east-1a"]
+
+# -----------------------------------------------------------------------------
+# Access Control
+# -----------------------------------------------------------------------------
+# Whitelist your VPN or office IP ranges for SSH access
+
+allowed_ssh_cidrs = ["1.2.3.4/32"] # VPN/office IP(s)
+key_name          = "your-keypair" # AWS key pair name (create in EC2 console)
+
+# -----------------------------------------------------------------------------
+# DNS Configuration (Route 53)
+# -----------------------------------------------------------------------------
+# Hosted zone ID for HAProxy A records. Required if any node has a domain.
+# Find zone ID: aws route53 list-hosted-zones --query 'HostedZones[*].[Name,Id]' --output table
+
+# route53_zone_id = "Z0123456789ABCDEFGHIJ"
+
+# -----------------------------------------------------------------------------
+# P2P Security Groups
+# -----------------------------------------------------------------------------
+# op-reth P2P (30304 tcp/udp) and op-node P2P (9001 tcp/udp) are managed
+# automatically as per-client security groups.
+#
+# Use p2p_allowed_cidrs to restrict source CIDRs (default: 0.0.0.0/0).
+
+# p2p_allowed_cidrs = ["0.0.0.0/0"]
+
+# -----------------------------------------------------------------------------
+# Resource Tags
+# -----------------------------------------------------------------------------
+
+tags = {
+  Environment = "prod"
+  ManagedBy   = "terraform"
+}
+
+# -----------------------------------------------------------------------------
+# Node Configuration
+# -----------------------------------------------------------------------------
+# All nodes are defined in nodes.tfvars (single source of truth).
+#
+# Deploy all nodes:
+#   terraform apply -var-file=nodes.tfvars
+#
+# Deploy specific node (use -target):
+#   terraform apply -var-file=nodes.tfvars -target='module.compute["full"]'
+#   terraform apply -var-file=nodes.tfvars -target='module.compute["archive"]'
+#
+# Configure specific node (use --limit):
+#   ansible-playbook -i inventory/optimism_mainnet_aws_terraform_state.yml playbooks/optimism.yml --limit node_full
+#   ansible-playbook -i inventory/optimism_mainnet_aws_terraform_state.yml playbooks/optimism.yml --limit node_archive
+# -----------------------------------------------------------------------------

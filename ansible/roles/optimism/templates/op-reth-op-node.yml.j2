@@ -1,0 +1,79 @@
+# {{ ansible_managed }}
+
+services:
+  op-reth:
+    image: {{ docker_images.op_reth }}:${OP_RETH_VERSION}
+    container_name: op-reth
+    restart: unless-stopped
+    user: "${UID}:${GID}"
+    network_mode: host
+    stop_grace_period: 3m
+    volumes:
+      - {{ optimism_data_dir }}/op-reth:/data
+      - {{ optimism_config_dir }}/jwt.hex:/jwt/engine-auth-jwt:ro
+    environment:
+      - XDG_CACHE_HOME=/data/cache
+    command:
+      - node
+      - --chain=optimism
+      - --datadir=/data
+{% if node_type == 'full' %}
+      - --full
+{% endif %}
+      - --port={{ ports.execution_p2p }}
+      - --discovery.port={{ ports.execution_p2p }}
+{% if external_ip | default('') != '' %}
+      - --nat=extip:{{ external_ip }}
+{% endif %}
+      - --rollup.sequencer-http={{ optimism_sequencer_http }}
+      - --rollup.disable-tx-pool-gossip
+      - --http
+      - --http.addr={{ '0.0.0.0' if not (haproxy_enabled | default('true') | bool) else '127.0.0.1' }}
+      - --http.port={{ ports.execution_http }}
+      - --http.api={{ rpc_http_api }}
+      - --http.corsdomain=*
+      - --rpc.gascap={{ optimism_rpc_gascap }}
+      - --ws
+      - --ws.addr={{ '0.0.0.0' if not (haproxy_enabled | default('true') | bool) else '127.0.0.1' }}
+      - --ws.port={{ ports.execution_ws }}
+      - --ws.api={{ rpc_ws_api }}
+      - --ws.origins=*
+      - --authrpc.addr=127.0.0.1
+      - --authrpc.port={{ ports.execution_authrpc }}
+      - --authrpc.jwtsecret=/jwt/engine-auth-jwt
+      - --metrics=127.0.0.1:{{ ports.execution_metrics }}
+      - --log.file.directory=/data/logs
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://127.0.0.1:{{ ports.execution_http }} -X POST -H 'Content-Type: application/json' -d '{\"jsonrpc\":\"2.0\",\"method\":\"eth_syncing\",\"params\":[],\"id\":1}' || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    logging:
+      driver: json-file
+      options:
+        max-size: "100m"
+        max-file: "5"
+
+  op-node:
+    image: {{ docker_images.op_node }}:${OP_NODE_VERSION}
+    container_name: op-node
+    restart: unless-stopped
+    user: "${UID}:${GID}"
+    network_mode: host
+    stop_grace_period: 3m
+    depends_on:
+      op-reth:
+        condition: service_started
+    volumes:
+      - {{ optimism_data_dir }}/op-node:/data
+      - {{ optimism_config_dir }}/jwt.hex:/jwt/engine-auth-jwt:ro
+    env_file:
+      - op-node.env
+    command:
+      - op-node
+    logging:
+      driver: json-file
+      options:
+        max-size: "100m"
+        max-file: "5"

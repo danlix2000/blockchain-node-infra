@@ -232,13 +232,13 @@ Deploys Arbitrum nodes via Docker Compose (single container per node):
 - Two client types controlled by `execution_client` host variable:
   - `nitro` - `offchainlabs/nitro-node` (current, post-Nitro blocks)
   - `classic` - `offchainlabs/arb-node:v1.4.5-e97c1a4` (**FROZEN** - handles pre-Nitro mainnet history, never update)
-- Mainnet archive: deploys both Classic (separate host) + Nitro nodes; Terraform auto-wires `--execution.rpc.classic-redirect` pointing to Classic node's IP when both are in the same stack. For an external classic node, set `classic_redirect_url` in `nodes.tfvars` or `arbitrum_classic_redirect_url` host var in static inventory
-- Full vs archive mode controlled by `node_type` (archive: `--init.latest=archive` + `--execution.caching.archive`; full: `--init.latest=pruned`). Both attempt snapshot download from `snapshot.arbitrum.io`; archive snapshots discontinued May 2024 so archive nodes fall back to genesis sync
+- Mainnet archive: deploys both Classic (separate host) + Nitro nodes. Terraform auto-wires `--execution.rpc.classic-redirect` pointing to Classic node's IP when both are in the same stack. For an external classic node, set `classic_redirect_url` in `nodes.tfvars` or `arbitrum_classic_redirect_url` host var in static inventory
+- Full vs archive mode controlled by `node_type` (archive: `--init.latest=archive` + `--execution.caching.archive`. Full: `--init.latest=pruned`). Both attempt snapshot download from `snapshot.arbitrum.io`. Archive snapshots discontinued May 2024 so archive nodes fall back to genesis sync
 - Classic snapshots available at [snapshot-explorer.arbitrum.io](https://snapshot-explorer.arbitrum.io/)
 - Ports: 8547 (HTTP+WS, Nitro), 8547 HTTP + 8548 WS (Classic)
 - No inbound P2P ports needed (L2, syncs from sequencer feed)
 - UFW firewall configuration (Latitude, OVH bare metal) - deny all incoming, trusted IPs only
-- Requires vault secrets: `vault_arbitrum_parent_chain_url` (L1 ETH RPC) and `vault_arbitrum_beacon_url` (L1 beacon port 5052 - must point to a node with full blob retention; use Lighthouse archive with `--supernode` + `--prune-blobs=false`, or Prysm 7.1.0+ with `--semi-supernode` + `--enable-backfill`)
+- Requires vault secrets: `vault_arbitrum_parent_chain_url` (L1 ETH RPC) and `vault_arbitrum_beacon_url` (L1 beacon port 5052 - must point to a node with full blob retention. Use Lighthouse archive with `--supernode` + `--prune-blobs=false`, or Prysm 7.1.0+ with `--semi-supernode` + `--enable-backfill`)
 
 ### HAProxy Role
 Deploys HAProxy as a reverse proxy for RPC endpoints on the same node:
@@ -271,7 +271,7 @@ The `/health` endpoint (enabled via `haproxy_health_endpoint: true`) returns 200
 
 **Avalanche nodes (AvalancheGo):** Version and config live in `ansible/inventory/group_vars/avalanche/main.yml`. Archive vs full mode is controlled via `node_type` in the config templates (pruning, indexing, state-sync). Fuji network overrides in `group_vars/network_fuji/main.yml`.
 
-**Arbitrum nodes (Nitro + Classic):** Client images and config live in `ansible/inventory/group_vars/arbitrum/main.yml`. The `execution_client` host variable (`nitro` or `classic`) drives template branching. Archive mode: `--execution.caching.archive`; classic snapshots available at [snapshot-explorer.arbitrum.io](https://snapshot-explorer.arbitrum.io/), Nitro archive snapshots discontinued May 2024 (mainnet: only stale 2023 snapshots, sync from genesis or get from operators; Sepolia: no snapshots). Full mode: `--init.latest=pruned` auto-downloads snapshot. Sepolia overrides in `group_vars/network_sepolia/main.yml` (`arbitrum_network: sepolia`).
+**Arbitrum nodes (Nitro + Classic):** Client images and config live in `ansible/inventory/group_vars/arbitrum/main.yml`. The `execution_client` host variable (`nitro` or `classic`) drives template branching. Archive mode: `--execution.caching.archive`. Classic snapshots available at [snapshot-explorer.arbitrum.io](https://snapshot-explorer.arbitrum.io/), Nitro archive snapshots discontinued May 2024 (mainnet: only stale 2023 snapshots, sync from genesis or get from operators. Sepolia: no snapshots). Full mode: `--init.latest=pruned` auto-downloads snapshot. Sepolia overrides in `group_vars/network_sepolia/main.yml` (`arbitrum_network: sepolia`).
 
 **Archive overrides:** Archive-specific settings (`erigon_prune_mode: archive`, `erigon_commitment_history: true`) live in `group_vars/node_archive/main.yml`. Applied automatically when `node_type = "archive"` in Terraform or `node_archive` group in static inventory.
 
@@ -828,7 +828,7 @@ ansible-playbook -i inventory/avalanche_mainnet_aws_terraform_state.yml playbook
 
 #### Arbitrum nodes (Mainnet + Sepolia)
 
-Arbitrum syncs from the sequencer feed (L2) - no P2P setup needed. Mainnet requires both Classic and Nitro nodes on separate hosts; Terraform auto-wires the redirect URL.
+Arbitrum syncs from the sequencer feed (L2) - no P2P setup needed. Mainnet requires both Classic and Nitro nodes on separate hosts. Terraform auto-wires the redirect URL.
 
 ```bash
 # Arbitrum Mainnet - AWS (Classic archive + Nitro archive/full)
@@ -1022,7 +1022,7 @@ Same architecture as Ethereum HA but with Arbitrum-specific differences:
 
 - **No inbound P2P ports** - Arbitrum L2 syncs from the sequencer feed only
 - **RPC port 8547** - HTTP and WS on the same port (no split like Ethereum 8545/8546)
-- **Single client type** - only `nitro` (no EL+CL split); `execution_client` and `consensus_client` are hardcoded to `nitro`
+- **Single client type** - only `nitro` (no EL+CL split). `execution_client` and `consensus_client` are hardcoded to `nitro`
 - **Health check URI** - uses default `/` (Arbitrum Nitro accepts JSON-RPC at root)
 - **Inventory file** - `inventory/arbitrum_mainnet_aws_ha_terraform_state.yml`
 - **Terraform stack** - `terraform/stacks/aws-ha/arbitrum/mainnet/`
