@@ -58,7 +58,7 @@ Arbitrum nodes require these **per-host variables**:
 | `consensus_client` | `nitro` or `classic` | Must match `execution_client` |
 | `node_type` | `full` or `archive` | Controls pruning/caching flags |
 
-> Mainnet archive: both `classic` and `archive` (nitro) nodes are required on separate hosts. The nitro archive node is configured with `arbitrum_classic_redirect_url` pointing to the Classic node's IP (Terraform sets this automatically; set it manually in static inventory).
+> Mainnet archive: both `classic` and `archive` (nitro) nodes are required on separate hosts. The nitro archive node is configured with `arbitrum_classic_redirect_url` pointing to the Classic node's IP (Terraform sets this automatically. Set it manually in static inventory).
 
 ---
 
@@ -479,7 +479,7 @@ all:
         mainnet-arb-archive: {}
 ```
 
-> **Classic snapshots** are available at [snapshot-explorer.arbitrum.io](https://snapshot-explorer.arbitrum.io/) - use these to speed up classic node sync. **Nitro archive** nodes use `--init.latest=archive` to attempt snapshot download; archive snapshots were discontinued May 2024 so the node will fall back to genesis sync. Classic node must be fully synced before the Nitro archive node can serve pre-Nitro history.
+> **Classic snapshots** are available at [snapshot-explorer.arbitrum.io](https://snapshot-explorer.arbitrum.io/) - use these to speed up classic node sync. **Nitro archive** nodes use `--init.latest=archive` to attempt snapshot download. Archive snapshots were discontinued May 2024 so the node will fall back to genesis sync. Classic node must be fully synced before the Nitro archive node can serve pre-Nitro history.
 
 ### Nitro Archive Node - Sepolia (Latitude BM)
 

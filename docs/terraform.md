@@ -203,7 +203,7 @@ Per-region composition that wraps network + compute + compute-haproxy. Three cha
 | Network | VPC with `enable_internal_rpc = false` (custom SG created for port 8547) |
 | Compute | Backend Nitro nodes (no P2P SG - L2 syncs from sequencer, internal RPC 8547) |
 | Compute-HAProxy | HAProxy LB instances (SSH + HAProxy SGs, always EIP) |
-| Ansible Hosts | `ansible_host` resources; groups include `execution_nitro`, `consensus_nitro` |
+| Ansible Hosts | `ansible_host` resources. Groups include `execution_nitro`, `consensus_nitro` |
 
 **`ha-region-avax` (Avalanche):**
 
@@ -212,7 +212,7 @@ Per-region composition that wraps network + compute + compute-haproxy. Three cha
 | Network | VPC with `enable_internal_rpc = false` (custom SG created for port 9650) |
 | Compute | Backend AvalancheGo nodes (P2P staking SG 9651, internal RPC 9650) |
 | Compute-HAProxy | HAProxy LB instances (SSH + HAProxy SGs, always EIP) |
-| Ansible Hosts | `ansible_host` resources; groups include `execution_avalanchego`, `consensus_avalanchego` |
+| Ansible Hosts | `ansible_host` resources. Groups include `execution_avalanchego`, `consensus_avalanchego` |
 
 ### HA DNS Module
 
@@ -1189,9 +1189,9 @@ Then run `terraform apply` - the new region's infrastructure, health checks, and
 The Arbitrum HA stack follows the same multi-region pattern as Ethereum but uses the `ha-region-arb` module.
 
 **Key differences from Ethereum HA:**
-- **No P2P ports** - Arbitrum is an L2 that syncs from the sequencer feed; no inbound P2P required
+- **No P2P ports** - Arbitrum is an L2 that syncs from the sequencer feed. No inbound P2P required
 - **RPC port 8547** - a chain-specific internal RPC security group (port 8547) replaces the Ethereum 8545/8546 SG
-- **No EL/CL split** - single Nitro process; no `execution_client`/`consensus_client` overrides
+- **No EL/CL split** - single Nitro process. No `execution_client`/`consensus_client` overrides
 - **node_type**: `full` (pruned, ~2.1 TB) or `archive` (~37 TB, sync from genesis)
 
 ```bash
@@ -1233,8 +1233,8 @@ The Avalanche HA stack follows the same multi-region pattern using the `ha-regio
 **Key differences from Ethereum HA:**
 - **P2P staking port 9651** - AvalancheGo requires inbound P2P for validator/peer communication
 - **HTTP API port 9650** - a chain-specific internal RPC security group (port 9650) is created
-- **C-chain RPC path** - JSON-RPC served at `/ext/bc/C/rpc` (not `/`); HAProxy health check uses this path automatically via `haproxy_health_check_uri` in `group_vars/avalanche/`
-- **No EL/CL split** - single AvalancheGo process; no `execution_client`/`consensus_client` overrides
+- **C-chain RPC path** - JSON-RPC served at `/ext/bc/C/rpc` (not `/`). HAProxy health check uses this path automatically via `haproxy_health_check_uri` in `group_vars/avalanche/`
+- **No EL/CL split** - single AvalancheGo process. No `execution_client`/`consensus_client` overrides
 
 ```bash
 cd terraform/stacks/aws-ha/avalanche/mainnet

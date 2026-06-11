@@ -329,6 +329,72 @@ resource "aws_security_group" "internal_rpc" {
   })
 }
 
+resource "aws_security_group" "p2p_op_reth" {
+  name        = "${var.project_name}-p2p-op-reth"
+  description = "op-reth P2P (30304 tcp/udp) - Optimism execution layer"
+  vpc_id      = aws_vpc.main.id
+
+  ingress {
+    description = "op-reth P2P TCP"
+    from_port   = 30304
+    to_port     = 30304
+    protocol    = "tcp"
+    cidr_blocks = var.p2p_allowed_cidrs
+  }
+
+  ingress {
+    description = "op-reth P2P UDP"
+    from_port   = 30304
+    to_port     = 30304
+    protocol    = "udp"
+    cidr_blocks = var.p2p_allowed_cidrs
+  }
+
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  tags = merge(var.tags, {
+    Name = "${var.project_name}-p2p-op-reth"
+  })
+}
+
+resource "aws_security_group" "p2p_op_node" {
+  name        = "${var.project_name}-p2p-op-node"
+  description = "op-node P2P (9001 tcp/udp) - Optimism consensus layer"
+  vpc_id      = aws_vpc.main.id
+
+  ingress {
+    description = "op-node P2P TCP"
+    from_port   = 9001
+    to_port     = 9001
+    protocol    = "tcp"
+    cidr_blocks = var.p2p_allowed_cidrs
+  }
+
+  ingress {
+    description = "op-node P2P UDP"
+    from_port   = 9001
+    to_port     = 9001
+    protocol    = "udp"
+    cidr_blocks = var.p2p_allowed_cidrs
+  }
+
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  tags = merge(var.tags, {
+    Name = "${var.project_name}-p2p-op-node"
+  })
+}
+
 resource "aws_security_group" "haproxy" {
   name        = "${var.project_name}-haproxy"
   description = "HAProxy HTTP/HTTPS (public)"

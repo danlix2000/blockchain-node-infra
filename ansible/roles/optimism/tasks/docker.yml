@@ -1,0 +1,125 @@
+---
+# =============================================================================
+# Optimism Role - Docker Deployment
+# =============================================================================
+# Deploys op-reth (execution) + op-node (consensus) via Docker Compose.
+# op-node communicates with op-reth over the Engine API (JWT-authenticated).
+# op-node requires L1 Ethereum RPC + Beacon API endpoints (stored in vault).
+# =============================================================================
+
+- name: Display deployment configuration
+  ansible.builtin.debug:
+    msg: |
+      Deploying Optimism {{ node_type }} node (docker):
+        Execution: op-reth ({{ op_reth_version }})
+        Consensus: op-node ({{ op_node_version }})
+        Network: {{ optimism_network }}
+
+- name: Create configuration directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ service_user }}"
+    group: "{{ service_group }}"
+    mode: "0755"
+  loop:
+    - "{{ optimism_config_dir }}"
+    - "{{ docker_compose_dir }}"
+
+- name: Create op-reth data directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ service_user }}"
+    group: "{{ service_group }}"
+    mode: "0755"
+  loop:
+    - "{{ optimism_data_dir }}/op-reth"
+    - "{{ optimism_data_dir }}/op-reth/logs"
+    - "{{ optimism_data_dir }}/op-reth/cache"
+
+- name: Create op-node data directories
+  ansible.builtin.file:
+    path: "{{ optimism_data_dir }}/op-node"
+    state: directory
+    owner: "{{ service_user }}"
+    group: "{{ service_group }}"
+    mode: "0755"
+
+# ---------------------------------------------------------------------------
+# JWT Secret Management
+# ---------------------------------------------------------------------------
+
+- name: Check if JWT secret exists
+  ansible.builtin.stat:
+    path: "{{ optimism_config_dir }}/jwt.hex"
+  register: jwt_file
+
+- name: Generate JWT secret
+  ansible.builtin.command: openssl rand -hex 32
+  register: jwt_generated
+  changed_when: false
+  when:
+    - jwt_secret == ""
+    - not jwt_file.stat.exists
+
+- name: Write JWT secret
+  ansible.builtin.copy:
+    dest: "{{ optimism_config_dir }}/jwt.hex"
+    content: "{{ jwt_secret if jwt_secret != '' else jwt_generated.stdout }}"
+    owner: "{{ service_user }}"
+    group: "{{ service_group }}"
+    mode: "0600"
+  when: jwt_secret != "" or not jwt_file.stat.exists
+  notify: Restart optimism
+
+# ---------------------------------------------------------------------------
+# Docker Compose Deployment
+# ---------------------------------------------------------------------------
+
+- name: Deploy Docker Compose file
+  ansible.builtin.template:
+    src: op-reth-op-node.yml.j2
+    dest: "{{ docker_compose_dir }}/docker-compose.yml"
+    owner: "{{ service_user }}"
+    group: "{{ service_group }}"
+    mode: "0644"
+  notify: Restart optimism
+
+- name: Deploy op-node environment file
+  ansible.builtin.template:
+    src: op-node.env.j2
+    dest: "{{ docker_compose_dir }}/op-node.env"
+    owner: "{{ service_user }}"
+    group: "{{ service_group }}"
+    mode: "0600"
+  notify: Restart optimism
+
+- name: Deploy .env file (image versions + UID/GID)
+  ansible.builtin.template:
+    src: env.j2
+    dest: "{{ docker_compose_dir }}/.env"
+    owner: "{{ service_user }}"
+    group: "{{ service_group }}"
+    mode: "0600"
+  notify: Restart optimism
+
+# ---------------------------------------------------------------------------
+# Systemd Service
+# ---------------------------------------------------------------------------
+
+- name: Deploy systemd service
+  ansible.builtin.template:
+    src: optimism.service.j2
+    dest: /etc/systemd/system/optimism.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart optimism
+
+- name: Enable and start optimism service
+  ansible.builtin.systemd:
+    name: optimism
+    enabled: true
+    state: started
+    daemon_reload: true

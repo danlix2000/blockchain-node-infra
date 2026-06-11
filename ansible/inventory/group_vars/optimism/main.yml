@@ -1,0 +1,84 @@
+---
+# =============================================================================
+# Optimism Docker Node Configuration
+# =============================================================================
+# Applies to all hosts in the "optimism" inventory group.
+# Covers op-reth (execution) + op-node (consensus) deployments.
+# Network-specific overrides go in group_vars/network_*/main.yml
+#
+# Secrets: Create vault.yml in this directory using ansible-vault create.
+# Required vault variables:
+#   vault_optimism_l1_rpc_url     - L1 Ethereum RPC endpoint (e.g. your Reth/Geth node)
+#   vault_optimism_l1_beacon_url  - L1 Beacon API endpoint (port 5052, e.g. your Lighthouse node)
+#   vault_haproxy_api_key         - UUID4 API key (generate with: uuidgen)
+#   vault_haproxy_stats_password  - HAProxy stats page password
+# =============================================================================
+
+# Service user isolation (Optimism = UID 2003)
+service_user: optimism
+service_group: optimism
+service_uid: 2003
+service_gid: 2003
+
+# Client versions (pinned for reproducible deployments)
+# op-reth: https://github.com/ethereum-optimism/op-reth/releases
+# op-node: https://github.com/ethereum-optimism/optimism/releases
+op_reth_version: "v2.3.1"
+op_node_version: "v1.19.0"
+
+# Docker images (official OP Labs registry)
+docker_images:
+  op_reth: "us-docker.pkg.dev/oplabs-tools-artifacts/images/op-reth"
+  op_node: "us-docker.pkg.dev/oplabs-tools-artifacts/images/op-node"
+
+# Network
+optimism_network: mainnet
+
+# Sequencer endpoint (Optimism-specific - required for rollup.sequencer-http)
+optimism_sequencer_http: "https://mainnet-sequencer.optimism.io"
+
+# RPC configuration
+rpc_http_api: "eth,web3,net,debug,txpool,trace,reth"
+rpc_ws_api: "eth,web3,net,debug,txpool,trace,reth"
+optimism_rpc_gascap: 250000000
+
+# Directories
+optimism_data_dir: "{{ data_mount_point }}"
+optimism_config_dir: /etc/optimism
+docker_compose_dir: "{{ optimism_config_dir }}/docker"
+
+# JWT secret
+# Leave empty to auto-generate on first deployment
+jwt_secret: ""
+
+# P2P configuration
+external_ip: ""
+
+# Ports
+ports:
+  # op-reth (Execution Layer)
+  execution_p2p: 30304
+  execution_http: 8555
+  execution_ws: 8556
+  execution_authrpc: 8557
+  execution_metrics: 9106
+  # op-node (Consensus / Derivation Layer)
+  consensus_p2p: 9001
+  consensus_http: 8558
+  consensus_metrics: 9206
+
+# L1 secrets (resolved from vault.yml at runtime)
+optimism_l1_rpc_url: "{{ vault_optimism_l1_rpc_url }}"
+optimism_l1_beacon_url: "{{ vault_optimism_l1_beacon_url }}"
+
+# --- HAProxy ---
+# Backend ports map to op-reth RPC ports.
+haproxy_enabled: true
+haproxy_backend_http_port: "{{ ports.execution_http }}"
+haproxy_backend_ws_port: "{{ ports.execution_ws }}"
+haproxy_backend_ws_enabled: true
+
+# HAProxy secrets (per-role isolation - each role group has its own API key).
+# Referenced from vault.yml (encrypted). Create with: ansible-vault create vault.yml
+haproxy_api_key: "{{ vault_haproxy_api_key | default('') }}"
+haproxy_stats_password: "{{ vault_haproxy_stats_password | default('') }}"

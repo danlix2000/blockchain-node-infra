@@ -1,0 +1,84 @@
+# -----------------------------------------------------------------------------
+# Optimism Nodes - Production (Mainnet)
+# -----------------------------------------------------------------------------
+# Single source of truth for all Mainnet nodes in this environment.
+# Copy to nodes.tfvars and customize for your deployment.
+#
+# Usage:
+#   terraform plan -var-file=nodes.tfvars
+#   terraform apply -var-file=nodes.tfvars
+#
+# Deploying specific nodes (use -target):
+#   terraform apply -var-file=nodes.tfvars -target='module.compute["full"]'
+#   terraform apply -var-file=nodes.tfvars -target='module.compute["archive"]'
+#
+# Configuring specific nodes (use --limit):
+#   ansible-playbook -i inventory/optimism_mainnet_aws_terraform_state.yml playbooks/optimism.yml --limit node_full
+#   ansible-playbook -i inventory/optimism_mainnet_aws_terraform_state.yml playbooks/optimism.yml --limit node_archive
+#
+# Node naming: {region}-{chain}-{network}-{node_key}
+# Example: us-east-1-optimism-mainnet-full
+#
+# Both nodes use op-reth (EL) + op-node (CL):
+#   - node_type = "full"    -> op-reth with --full flag (recent state, faster sync)
+#   - node_type = "archive" -> op-reth without --full flag (all historical state, default)
+#
+# Vault prerequisites (create before running Ansible):
+#   ansible-vault create inventory/group_vars/optimism/vault.yml
+#   Add:
+#     vault_optimism_l1_rpc_url: "https://your-eth-mainnet-rpc"
+#     vault_optimism_l1_beacon_url: "http://your-lighthouse-node:5052"
+#     vault_haproxy_api_key: "<uuidgen>"
+#     vault_haproxy_stats_password: "<password>"
+# -----------------------------------------------------------------------------
+
+nodes = {
+  # ---------------------------------------------------------------------------
+  # Full Node - Mainnet [Docker: op-reth + op-node]
+  # ---------------------------------------------------------------------------
+  # Recommended for: RPC endpoints, general use
+  # Sync: state-sync from sequencer (fast, hours not days)
+  # op-reth uses --full flag (prunes historical state)
+  #
+  # Playbook: ansible-playbook playbooks/optimism.yml --limit node_full
+  # Upgrade:  Change op_reth_version/op_node_version in group_vars/optimism/main.yml
+  #
+  full = {
+    role                   = "optimism"
+    node_type              = "full"
+    execution_client       = "op-reth"
+    consensus_client       = "op-node"
+
+    instance_type          = "m7i.2xlarge" # 8 vCPU, 32GB RAM
+    root_volume_size_gb    = 100
+    data_volume_size_gb    = 1000  # ~1TB for full node
+    data_volume_iops       = 6000
+    data_volume_throughput = 250
+    associate_eip          = true
+    # domain               = "full.rpc.op.example.com"
+  }
+
+  # ---------------------------------------------------------------------------
+  # Archive Node - Mainnet [Docker: op-reth + op-node]
+  # ---------------------------------------------------------------------------
+  # Recommended for: Historical queries, trace APIs
+  # Sync: syncs all historical state (no --full flag, slower)
+  # op-reth default mode stores all state (equivalent to archive)
+  #
+  # Playbook: ansible-playbook playbooks/optimism.yml --limit node_archive
+  # Upgrade:  Change op_reth_version/op_node_version in group_vars/optimism/main.yml
+  #
+  # archive = {
+  #   role                   = "optimism"
+  #   node_type              = "archive"
+  #   execution_client       = "op-reth"
+  #   consensus_client       = "op-node"
+  #   instance_type          = "m7i.4xlarge" # 16 vCPU, 64GB RAM
+  #   root_volume_size_gb    = 100
+  #   data_volume_size_gb    = 3000  # ~3TB for archive
+  #   data_volume_iops       = 10000
+  #   data_volume_throughput = 500
+  #   associate_eip          = true
+  #   domain                 = "archive.rpc.op.example.com"
+  # }
+}

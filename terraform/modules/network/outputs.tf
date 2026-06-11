@@ -18,6 +18,8 @@ output "p2p_sg_ids" {
     lighthouse = aws_security_group.p2p_lighthouse.id
     prysm      = aws_security_group.p2p_prysm.id
     avalanche  = aws_security_group.p2p_avalanche.id
+    op_reth    = aws_security_group.p2p_op_reth.id
+    op_node    = aws_security_group.p2p_op_node.id
   }
 }
 

@@ -1,0 +1,76 @@
+---
+# =============================================================================
+# Optimism Role - Default Fallbacks
+# =============================================================================
+# These are FALLBACK values only. Primary configuration should be in:
+#   - inventory/group_vars/all/main.yml       (global settings)
+#   - inventory/group_vars/optimism/main.yml  (chain configuration)
+#   - Terraform inventory                      (per-host overrides)
+#
+# Role defaults have LOWEST precedence in Ansible.
+# =============================================================================
+
+# Fallback client selection (should be set in inventory)
+execution_client: op-reth
+consensus_client: op-node
+node_type: archive
+
+# Fallback network
+optimism_network: mainnet
+
+# Fallback versions (should be set in inventory/group_vars/optimism/main.yml)
+op_reth_version: "v2.3.1"
+op_node_version: "v1.19.0"
+
+# Fallback images
+docker_images:
+  op_reth: "us-docker.pkg.dev/oplabs-tools-artifacts/images/op-reth"
+  op_node: "us-docker.pkg.dev/oplabs-tools-artifacts/images/op-node"
+
+# Fallback directories
+optimism_data_dir: "{{ data_mount_point | default('/data') }}"
+optimism_config_dir: /etc/optimism
+docker_compose_dir: "{{ optimism_config_dir }}/docker"
+
+# Fallback service user (should be in group_vars/optimism/main.yml)
+service_user: optimism
+service_group: optimism
+service_uid: 2003
+service_gid: 2003
+
+# Fallback JWT (empty = auto-generate)
+jwt_secret: ""
+
+# Fallback P2P
+external_ip: ""
+
+# Fallback sequencer endpoint
+optimism_sequencer_http: "https://mainnet-sequencer.optimism.io"
+
+# Fallback RPC
+rpc_http_api: "eth,web3,net,debug,txpool,trace,reth"
+rpc_ws_api: "eth,web3,net,debug,txpool,trace,reth"
+optimism_rpc_gascap: 250000000
+
+# Fallback ports
+ports:
+  execution_p2p: 30304
+  execution_http: 8555
+  execution_ws: 8556
+  execution_authrpc: 8557
+  execution_metrics: 9106
+  consensus_p2p: 9001
+  consensus_http: 8558
+  consensus_metrics: 9206
+
+# Firewall (disabled by default - AWS uses Security Groups)
+# Enable for bare metal via group_vars/platform_latitude/ or platform_ovh/
+optimism_firewall_enabled: false
+optimism_firewall_allowed_ips: []
+
+# Public ports (open to all) - P2P only
+optimism_firewall_public_ports:
+  - { port: 30304, proto: "tcp", comment: "op-reth P2P" }
+  - { port: 30304, proto: "udp", comment: "op-reth P2P" }
+  - { port: 9001,  proto: "tcp", comment: "op-node P2P" }
+  - { port: 9001,  proto: "udp", comment: "op-node P2P" }
