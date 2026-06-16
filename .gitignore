@@ -60,7 +60,8 @@ secrets/
 # -----------------------------------------------------------------------------
 .idea/
 .vscode/
-.claude/
+.claude/*
+!.claude/settings.json
 .codex/
 .cursor/
 .fleet/

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "blockchain-infra": {
+      "command": "python3",
+      "args": ["ai/mcp-server/server.py"]
+    }
+  }
+}
