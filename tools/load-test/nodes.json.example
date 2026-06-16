@@ -1,0 +1,19 @@
+{
+    "nodes": [
+        {
+            "name": "eth-full",
+            "kind": "full",
+            "spec": "reth=https://eth-full.example.com"
+        },
+        {
+            "name": "eth-archive",
+            "kind": "archive",
+            "spec": "reth=https://eth-archive.example.com"
+        },
+        {
+            "name": "avax-full",
+            "kind": "full",
+            "spec": "avax=https://avax-full.example.com"
+        }
+    ]
+}
