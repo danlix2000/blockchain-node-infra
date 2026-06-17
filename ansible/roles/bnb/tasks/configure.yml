@@ -1,0 +1,16 @@
+---
+# =============================================================================
+# bsc-reth Configuration Tasks
+# =============================================================================
+# Sets up data directory and file permissions.
+# bsc-reth is a unified binary - no separate consensus client needed.
+# No JWT secret or separate consensus client needed.
+# =============================================================================
+
+- name: Create bsc-reth data directory
+  ansible.builtin.file:
+    path: "{{ bnb_data_dir }}"
+    state: directory
+    owner: "{{ service_user }}"
+    group: "{{ service_group }}"
+    mode: "0750"

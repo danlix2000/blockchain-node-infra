@@ -1,0 +1,71 @@
+---
+# =============================================================================
+# BNB Smart Chain Deployment Playbook
+# =============================================================================
+# Deploys bsc-reth (binary build) for BNB Smart Chain archive nodes.
+# No Docker required - uses systemd service directly.
+# No separate consensus client - bsc-reth is a unified binary that handles everything.
+#
+# Build time: 30-60 minutes for the maxperf Rust profile.
+# Disk: 20TB EBS recommended (current chain ~15TB, growing).
+# Snapshots: https://github.com/bnb-chain/bsc-snapshots
+#
+# Usage:
+#   cd ansible
+#   export TF_TOKEN_app_terraform_io="your-api-token"
+#
+#   # AWS - Deploy BNB archive node
+#   ansible-playbook -i inventory/bnb_mainnet_aws_terraform_state.yml playbooks/bnb.yml
+#
+#   # Deploy specific node
+#   ansible-playbook -i inventory/bnb_mainnet_aws_terraform_state.yml playbooks/bnb.yml --limit archive
+#
+#   # Dry run
+#   ansible-playbook -i inventory/bnb_mainnet_aws_terraform_state.yml playbooks/bnb.yml --check
+#
+#   # Deploy only HAProxy
+#   ansible-playbook -i inventory/bnb_mainnet_aws_terraform_state.yml playbooks/bnb.yml --tags haproxy
+#
+# Tags:
+#   - common: System setup, packages, data volume
+#   - bnb: bsc-reth build, config, systemd service
+#   - haproxy: HAProxy reverse proxy (TLS + API key auth)
+# =============================================================================
+
+- name: Deploy BNB Smart Chain nodes
+  hosts: bnb
+  become: true
+  vars:
+    install_docker: false
+
+  pre_tasks:
+    - name: Display deployment info
+      ansible.builtin.debug:
+        msg: |
+          Deploying bsc-reth {{ bnb_version }} (binary)
+          Chain: {{ bnb_chain }}
+          Data dir: {{ bnb_data_dir }}
+          DB max size: {{ bnb_db_max_size }}
+          Host: {{ inventory_hostname }}
+
+  roles:
+    - role: common
+      tags: [common]
+
+    - role: bnb
+      tags: [bnb]
+
+    - role: haproxy
+      tags: [haproxy]
+      when: haproxy_enabled | default(false) | bool
+
+  post_tasks:
+    - name: Display completion info
+      ansible.builtin.debug:
+        msg: |
+          BNB deployment complete.
+          Service: systemctl status bnb
+          Logs: journalctl -u bnb -f
+          RPC: curl -s http://localhost:{{ bnb_http_port }} -X POST \
+            -H "Content-Type: application/json" \
+            -d '{"jsonrpc":"2.0","method":"eth_syncing","params":[],"id":1}'

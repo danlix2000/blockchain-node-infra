@@ -1,0 +1,48 @@
+---
+# =============================================================================
+# BNB Smart Chain Node Configuration
+# =============================================================================
+# Applies to all hosts in the "bnb" inventory group.
+# Covers bsc-reth (binary build) deployments.
+# No separate consensus client - bsc-reth is a unified binary that handles everything.
+# No L1 RPC secrets needed (BNB Smart Chain is L1, not L2).
+#
+# Secrets: Create vault.yml in this directory using ansible-vault create.
+# Required vault variables:
+#   vault_haproxy_api_key         - UUID4 API key (generate with: uuidgen)
+#   vault_haproxy_stats_password  - HAProxy stats page password
+# =============================================================================
+
+# Service user isolation (BNB = UID 2004)
+service_user: bnb
+service_group: bnb
+service_uid: 2004
+service_gid: 2004
+
+# Client version (pinned for reproducible deployments)
+# reth-bsc: https://github.com/bnb-chain/reth-bsc/releases
+bnb_version: "v0.0.10-beta"
+
+# Network
+bnb_chain: bsc
+
+# Database sizing (set for 20TB EBS volume with headroom)
+bnb_db_max_size: "12TB"
+bnb_db_page_size: "8KB"
+
+# Directories
+bnb_data_dir: "{{ data_mount_point }}/reth-db"
+
+# External IP for NAT (set per-host in nodes.tfvars domain or via extra-vars)
+external_ip: ""
+
+# --- HAProxy ---
+haproxy_enabled: true
+haproxy_backend_http_port: "{{ bnb_http_port }}"
+haproxy_backend_ws_port: "{{ bnb_ws_port }}"
+haproxy_backend_ws_enabled: true
+
+# HAProxy secrets (per-role isolation - each role group has its own API key).
+# Referenced from vault.yml (encrypted). Create with: ansible-vault create vault.yml
+haproxy_api_key: "{{ vault_haproxy_api_key | default('') }}"
+haproxy_stats_password: "{{ vault_haproxy_stats_password | default('') }}"

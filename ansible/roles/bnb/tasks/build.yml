@@ -1,0 +1,153 @@
+---
+# =============================================================================
+# bsc-reth Build Tasks
+# =============================================================================
+# Installs Rust via rustup and builds reth-bsc from source using make maxperf.
+# The maxperf profile applies maximum optimisations - expect 30-60 min build time.
+# Rust toolchain is kept under bnb_build_dir (/opt/reth-bsc) so /data stays
+# clean for the blockchain database only. Follows the same pattern as Erigon
+# which keeps Go toolchain under /opt/erigon.
+# A version marker file detects when a rebuild is needed.
+# =============================================================================
+
+# ---------------------------------------------------------------------------
+# Build Dependencies
+# ---------------------------------------------------------------------------
+
+- name: Install build dependencies
+  ansible.builtin.apt:
+    name:
+      - git
+      - make
+      - gcc
+      - g++
+      - clang
+      - libclang-dev
+      - pkg-config
+      - libssl-dev
+      - curl
+      - libc6-dev
+    state: present
+    update_cache: true
+
+# ---------------------------------------------------------------------------
+# Rust Installation
+# ---------------------------------------------------------------------------
+# RUSTUP_HOME and CARGO_HOME are set to subdirs of bnb_build_dir so that
+# all Rust toolchain files stay under /opt/reth-bsc, not /data.
+
+- name: Check if rustup is installed
+  ansible.builtin.stat:
+    path: "{{ bnb_build_dir }}/.cargo/bin/rustup"
+  register: rustup_check
+
+- name: Create build directory for rustup pre-install
+  ansible.builtin.file:
+    path: "{{ bnb_build_dir }}"
+    state: directory
+    owner: "{{ service_user }}"
+    group: "{{ service_group }}"
+    mode: "0755"
+  when: not rustup_check.stat.exists
+
+- name: Install Rust via rustup (stable toolchain)
+  when: not rustup_check.stat.exists
+  become: true
+  become_user: "{{ service_user }}"
+  ansible.builtin.shell: |
+    curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable
+  args:
+    executable: /bin/bash
+  environment:
+    RUSTUP_HOME: "{{ bnb_build_dir }}/.rustup"
+    CARGO_HOME: "{{ bnb_build_dir }}/.cargo"
+    HOME: "{{ bnb_build_dir }}"
+  changed_when: true
+
+- name: Update Rust toolchain to latest stable
+  become: true
+  become_user: "{{ service_user }}"
+  ansible.builtin.command: "{{ bnb_build_dir }}/.cargo/bin/rustup update stable"
+  environment:
+    RUSTUP_HOME: "{{ bnb_build_dir }}/.rustup"
+    CARGO_HOME: "{{ bnb_build_dir }}/.cargo"
+    HOME: "{{ bnb_build_dir }}"
+  changed_when: false
+
+# ---------------------------------------------------------------------------
+# bsc-reth Build
+# ---------------------------------------------------------------------------
+
+- name: Check installed bsc-reth version marker
+  ansible.builtin.slurp:
+    src: "{{ bnb_build_dir }}/.bnb_version"
+  register: bnb_version_marker
+  failed_when: false
+
+- name: Set current installed version
+  ansible.builtin.set_fact:
+    bnb_installed_version: "{{ (bnb_version_marker.content | b64decode | trim) if bnb_version_marker.content is defined else 'none' }}"
+
+- name: Check if bsc-reth binary exists
+  ansible.builtin.stat:
+    path: "{{ bnb_bin }}"
+  register: bnb_binary_check
+
+- name: Build bsc-reth {{ bnb_version }}
+  when: bnb_installed_version != bnb_version or not bnb_binary_check.stat.exists
+  block:
+    - name: Remove existing bsc-reth source
+      ansible.builtin.file:
+        path: "{{ bnb_build_dir }}"
+        state: absent
+
+    - name: Create build directory owned by service user
+      ansible.builtin.file:
+        path: "{{ bnb_build_dir }}"
+        state: directory
+        owner: "{{ service_user }}"
+        group: "{{ service_group }}"
+        mode: "0755"
+
+    - name: Clone reth-bsc repository
+      ansible.builtin.git:
+        repo: https://github.com/bnb-chain/reth-bsc.git
+        dest: "{{ bnb_build_dir }}"
+        version: "{{ bnb_version }}"
+        depth: 1
+      become: true
+      become_user: "{{ service_user }}"
+
+    - name: Build bsc-reth (make maxperf) - this takes 30-60 minutes
+      ansible.builtin.command: make maxperf
+      args:
+        chdir: "{{ bnb_build_dir }}"
+      environment:
+        PATH: "{{ bnb_build_dir }}/.cargo/bin:{{ ansible_env.PATH }}"
+        HOME: "{{ bnb_build_dir }}"
+        CARGO_HOME: "{{ bnb_build_dir }}/.cargo"
+        RUSTUP_HOME: "{{ bnb_build_dir }}/.rustup"
+      become: true
+      become_user: "{{ service_user }}"
+      changed_when: true
+      async: 7200
+      poll: 60
+
+    - name: Verify bsc-reth binary exists
+      ansible.builtin.stat:
+        path: "{{ bnb_bin }}"
+      register: bnb_binary
+      failed_when: not bnb_binary.stat.exists
+
+    - name: Write version marker
+      ansible.builtin.copy:
+        content: "{{ bnb_version }}"
+        dest: "{{ bnb_build_dir }}/.bnb_version"
+        owner: "{{ service_user }}"
+        group: "{{ service_group }}"
+        mode: "0644"
+      notify: Restart bnb
+
+    - name: Display build info
+      ansible.builtin.debug:
+        msg: "bsc-reth {{ bnb_version }} built at {{ bnb_bin }}"

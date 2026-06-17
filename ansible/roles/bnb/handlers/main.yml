@@ -1,0 +1,6 @@
+---
+- name: Restart bnb
+  ansible.builtin.systemd:
+    name: bnb
+    state: restarted
+    daemon_reload: true
