@@ -20,6 +20,7 @@ output "p2p_sg_ids" {
     avalanche  = aws_security_group.p2p_avalanche.id
     op_reth    = aws_security_group.p2p_op_reth.id
     op_node    = aws_security_group.p2p_op_node.id
+    bsc_reth   = aws_security_group.p2p_bsc_reth.id
   }
 }
 

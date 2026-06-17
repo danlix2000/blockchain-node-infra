@@ -1,0 +1,20 @@
+---
+# =============================================================================
+# bsc-reth Systemd Service Tasks
+# =============================================================================
+
+- name: Deploy bsc-reth systemd unit
+  ansible.builtin.template:
+    src: bnb.service.j2
+    dest: /etc/systemd/system/bnb.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart bnb
+
+- name: Enable and start bsc-reth service
+  ansible.builtin.systemd:
+    name: bnb
+    enabled: true
+    state: started
+    daemon_reload: true

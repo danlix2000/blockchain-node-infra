@@ -1,0 +1,45 @@
+# -----------------------------------------------------------------------------
+# BNB Smart Chain Nodes - Production (Mainnet AWS)
+# -----------------------------------------------------------------------------
+# Archive node for full historical data access.
+# Current chain size: ~15 TB (growing). Use 20 TB EBS for headroom.
+#
+# bsc-reth binary: https://github.com/bnb-chain/reth-bsc/releases
+# Snapshots: https://github.com/bnb-chain/bsc-snapshots
+#
+# Usage:
+#   terraform plan -var-file=nodes.tfvars
+#   terraform apply -var-file=nodes.tfvars
+#
+# Deploy specific node:
+#   terraform apply -var-file=nodes.tfvars -target='module.compute["archive"]'
+#
+# Node naming: {region}-{chain}-{network}-{node_key}
+# Example: us-east-1-bnb-mainnet-archive
+#
+# Deployment: Binary build (Ansible playbooks/bnb.yml)
+# Build time: 30-60 minutes (Rust maxperf profile)
+# -----------------------------------------------------------------------------
+
+nodes = {
+  # ---------------------------------------------------------------------------
+  # Archive Node (~15 TB current, 20 TB disk)
+  # ---------------------------------------------------------------------------
+  # Full historical archive with trace data.
+  # bsc-reth is a unified binary - no separate consensus container needed.
+  #
+  # archive = {
+  #   role             = "bnb"
+  #   node_type        = "archive"
+  #   execution_client = "bsc-reth"
+  #
+  #   instance_type          = "m7i.8xlarge"  # 32 vCPU, 128 GB RAM
+  #   root_volume_size_gb    = 100
+  #   data_volume_size_gb    = 20000          # 20 TB - current ~15 TB + headroom
+  #   data_volume_type       = "gp3"
+  #   data_volume_iops       = 16000
+  #   data_volume_throughput = 1000
+  #   associate_eip          = true
+  #   # domain               = "archive.rpc.bnb.example.com"
+  # }
+}

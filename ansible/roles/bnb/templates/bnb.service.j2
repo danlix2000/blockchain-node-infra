@@ -1,0 +1,66 @@
+[Unit]
+Description=BNB Smart Chain Node (bsc-reth)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User={{ service_user }}
+Group={{ service_group }}
+Type=simple
+Restart=always
+RestartSec={{ bnb_restart_sec }}
+TimeoutStopSec={{ bnb_timeout_stop_sec }}
+LimitNOFILE={{ bnb_limit_nofile }}
+LimitNPROC={{ bnb_limit_nproc }}
+TasksMax=infinity
+WorkingDirectory={{ bnb_build_dir }}
+
+Environment=RUST_LOG=info
+
+ExecStart={{ bnb_bin }} node \
+  --chain={{ bnb_chain }} \
+  --datadir={{ bnb_data_dir }} \
+  --db.max-size={{ bnb_db_max_size }} \
+  --db.page-size={{ bnb_db_page_size }} \
+{% if bnb_trusted_peers | default([]) | length > 0 %}
+  --trusted-peers={{ bnb_trusted_peers | join(',') }} \
+{% endif %}
+  --port={{ bnb_p2p_port }} \
+  --discovery.port={{ bnb_discovery_port }} \
+  --max-outbound-peers={{ bnb_max_outbound_peers }} \
+  --max-inbound-peers={{ bnb_max_inbound_peers }} \
+  --authrpc.addr={{ bnb_authrpc_addr }} \
+  --authrpc.port={{ bnb_authrpc_port }} \
+{% if bnb_engine_parallel_sparse_trie %}
+  --engine.parallel-sparse-trie \
+{% endif %}
+{% if bnb_http_enabled %}
+  --http \
+  --http.addr={{ bnb_http_addr }} \
+  --http.port={{ bnb_http_port }} \
+  --http.api={{ bnb_http_api }} \
+  --http.corsdomain={{ bnb_http_corsdomain }} \
+{% endif %}
+{% if bnb_ws_enabled %}
+  --ws \
+  --ws.addr={{ bnb_ws_addr }} \
+  --ws.port={{ bnb_ws_port }} \
+  --ws.api={{ bnb_ws_api }} \
+  --ws.origins={{ bnb_ws_origins }} \
+{% endif %}
+  --rpc.gascap={{ bnb_rpc_gascap }} \
+  --txpool.gas-limit={{ bnb_txpool_gas_limit }} \
+  --rpc.txfeecap={{ bnb_rpc_txfeecap }} \
+  --rpc.max-response-size={{ bnb_rpc_max_response_size }} \
+  --rpc.max-request-size={{ bnb_rpc_max_request_size }} \
+  --txpool.max-tx-input-bytes={{ bnb_txpool_max_tx_input_bytes }} \
+{% if bnb_metrics_enabled %}
+  --metrics={{ bnb_metrics_addr }}:{{ bnb_metrics_port }} \
+{% endif %}
+{% if external_ip | default('') != '' %}
+  --nat=extip:{{ external_ip }} \
+{% endif %}
+  --log.stdout.format=json
+
+[Install]
+WantedBy=multi-user.target

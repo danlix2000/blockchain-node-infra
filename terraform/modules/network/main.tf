@@ -395,6 +395,55 @@ resource "aws_security_group" "p2p_op_node" {
   })
 }
 
+resource "aws_security_group" "p2p_bsc_reth" {
+  name        = "${var.project_name}-p2p-bsc-reth"
+  description = "bsc-reth P2P (30303 tcp/udp) and discovery (30304 tcp/udp) - BNB Smart Chain"
+  vpc_id      = aws_vpc.main.id
+
+  ingress {
+    description = "bsc-reth P2P TCP"
+    from_port   = 30303
+    to_port     = 30303
+    protocol    = "tcp"
+    cidr_blocks = var.p2p_allowed_cidrs
+  }
+
+  ingress {
+    description = "bsc-reth P2P UDP"
+    from_port   = 30303
+    to_port     = 30303
+    protocol    = "udp"
+    cidr_blocks = var.p2p_allowed_cidrs
+  }
+
+  ingress {
+    description = "bsc-reth discovery TCP"
+    from_port   = 30304
+    to_port     = 30304
+    protocol    = "tcp"
+    cidr_blocks = var.p2p_allowed_cidrs
+  }
+
+  ingress {
+    description = "bsc-reth discovery UDP"
+    from_port   = 30304
+    to_port     = 30304
+    protocol    = "udp"
+    cidr_blocks = var.p2p_allowed_cidrs
+  }
+
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  tags = merge(var.tags, {
+    Name = "${var.project_name}-p2p-bsc-reth"
+  })
+}
+
 resource "aws_security_group" "haproxy" {
   name        = "${var.project_name}-haproxy"
   description = "HAProxy HTTP/HTTPS (public)"

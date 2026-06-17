@@ -1,0 +1,24 @@
+---
+# =============================================================================
+# BNB Role - Main Task Orchestrator
+# =============================================================================
+# Binary-based bsc-reth deployment for BNB Smart Chain.
+# Rust build (~30-60 min for maxperf profile). No Docker required.
+#
+# Usage:
+#   ansible-playbook playbooks/bnb.yml
+#   ansible-playbook playbooks/bnb.yml --limit node_archive
+# =============================================================================
+
+- name: Build bsc-reth from source
+  ansible.builtin.include_tasks: build.yml
+
+- name: Configure bsc-reth
+  ansible.builtin.include_tasks: configure.yml
+
+- name: Setup systemd service
+  ansible.builtin.include_tasks: service.yml
+
+- name: Configure firewall
+  ansible.builtin.include_tasks: firewall.yml
+  when: bnb_firewall_enabled | bool
