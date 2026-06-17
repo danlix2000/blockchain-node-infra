@@ -55,6 +55,7 @@
   become: true
   become_user: "{{ service_user }}"
   ansible.builtin.shell: |
+    set -o pipefail
     curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable
   args:
     executable: /bin/bash
