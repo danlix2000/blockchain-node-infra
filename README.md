@@ -1884,7 +1884,7 @@ Ask Claude questions like "What versions are running on Optimism?" or "Which of 
 
 ### Quick Setup
 
-> **Use the Claude Code CLI, not the VS Code extension.** The VS Code extension does not load project-level MCP servers. Run `claude` in your terminal from the repo directory.
+> Works with both the Claude Code CLI (`claude` in terminal) and the Claude Code VS Code extension.
 
 ```bash
 # 1. Create a virtual environment and install dependencies
@@ -1894,15 +1894,15 @@ pip install -r ai/mcp-server/requirements.txt
 # 2. Verify the tools work (no client needed)
 python3 ai/mcp-server/test_tools.py
 
-# 3. Register with Claude Code CLI (detects your paths automatically)
+# 3. Register with Claude Code (detects your paths automatically)
 bash ai/mcp-server/setup-mcp.sh
 
-# 4. Open the Claude Code CLI from the repo directory
+# 4a. CLI - open from the repo directory
 claude
+# Inside the session: /mcp -> blockchain-infra connected 11 tools. Press Esc then ask.
 
-# 5. Inside the session, verify the server is connected
-# /mcp   ->  should show: blockchain-infra - connected - 11 tools
-# Press Esc to dismiss the dialog, then type your question
+# 4b. VS Code extension - open this repo folder in VS Code.
+# Check the Claude Code MCP panel - blockchain-infra shows Connected.
 ```
 
 ### Example Queries
