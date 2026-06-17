@@ -12,7 +12,7 @@ Ask Claude questions like:
 
 Claude calls the MCP tools, reads real repo files and live node endpoints, then answers with actual data.
 
-> **VS Code extension note:** The Claude Code VS Code extension does not load project-level MCP servers. You must use the Claude Code CLI (`claude` command in your terminal) for MCP tools to work. All steps in this guide use the CLI.
+> Works with both the Claude Code CLI (`claude` in your terminal) and the Claude Code VS Code extension.
 
 ---
 
@@ -171,27 +171,33 @@ claude
 
 This opens an interactive Claude session. The MCP server starts automatically in the background when Claude loads.
 
-> Do not use the VS Code extension. The extension does not load project-scoped MCP servers. The CLI is required.
+Alternatively, open this repo folder in VS Code with the Claude Code extension installed. The MCP server connects automatically.
 
 ### Step 6. Verify the MCP server is connected
 
-Inside the Claude session, run:
+**Claude Code CLI** - inside the session, run `/mcp`:
 
 ```
 /mcp
 ```
 
-You should see `blockchain-infra` listed as connected with 11 tools:
+You should see `blockchain-infra` listed as connected with 11 tools. Press `Esc` to close the dialog and return to the prompt.
 
 ![/mcp output showing blockchain-infra connected with 11 tools](img/mcp.png)
 
-Press `Esc` to close the `/mcp` dialog and return to the prompt.
+**VS Code extension** - in the Claude Code chat panel, run `/mcp`. This opens the MCP servers panel where you should see `blockchain-infra` with a green Connected badge.
 
-If you do not see `blockchain-infra`, check that `setup-mcp.sh` completed without errors and that you ran `claude` from inside the repo directory.
+![VS Code extension showing blockchain-infra connected](img/caludevscode-ext.png)
+
+If you do not see `blockchain-infra` in either, check that `setup-mcp.sh` completed without errors and that you opened the repo folder (not a parent directory).
 
 ### Step 7. Start asking questions
 
-After pressing `Esc`, type your first question directly in the Claude session:
+**CLI** - press `Esc` to close the `/mcp` dialog, then type your question.
+
+**VS Code extension** - type your question directly in the Claude Code chat panel.
+
+For example:
 
 ```
 What client versions are configured across all chains?
