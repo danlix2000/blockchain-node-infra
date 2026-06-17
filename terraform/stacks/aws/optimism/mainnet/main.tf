@@ -111,11 +111,15 @@ resource "ansible_host" "node" {
   for_each = module.compute.instances
 
   name = each.value.name
+  # Note: Do NOT add bare var.chain here. Use chain_${var.chain} for chain-level
+  # grouping to avoid collision with the Ansible role group name.
   groups = distinct(compact([
     "chain_${var.chain}",
     "network_${var.network}",
     "platform_aws",
     "node_${local.nodes_with_config[each.key].node_type}",
+    "execution_${local.nodes_with_config[each.key].execution_client}",
+    "consensus_${local.nodes_with_config[each.key].consensus_client}",
     local.nodes_with_config[each.key].role,
   ]))
   variables = merge(
