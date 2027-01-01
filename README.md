@@ -121,7 +121,7 @@ Some nodes have additional requirements:
 | Optimism Mainnet, archive | 16 | 64 GB | 3 TB | Not recorded |
 | BNB Smart Chain Mainnet, archive | 32 | 128 GB | 20 TB | 15 TB |
 
-The chain data of Avalanche and Arbitrum was recorded in February 2026. All chains grow, so check the current size before you order storage. Ethereum Sepolia needs less, and the `nodes.tfvars.example` file of each stack contains matching values. The BNB Smart Chain example uses one gp3 volume with 16,000 IOPS and a throughput of 1,000 MB/s.
+The chain data of Avalanche and Arbitrum was recorded in February 2026. All chains grow, so check the current size before you order storage. The example files of the stacks differ from this table in some values. Ethereum Sepolia uses smaller instances and volumes, Avalanche Fuji uses smaller instances, and the multi-region Arbitrum stack provides only 2.5 TB for each node. The BNB Smart Chain example uses one gp3 volume with 16,000 IOPS and a throughput of 1,000 MB/s.
 
 Vendor requirements: [Reth](https://reth.rs/run/system-requirements/), [Geth](https://geth.ethereum.org/docs/getting-started/hardware-requirements), [Erigon](https://docs.erigon.tech/get-started/hardware-requirements) and [AvalancheGo](https://build.avax.network/docs/nodes/system-requirements).
 
